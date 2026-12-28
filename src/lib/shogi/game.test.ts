@@ -100,10 +100,10 @@ describe("outcomes", () => {
     // A quiet king shuffle returns to the start position three times; the
     // fourth occurrence is sennichite because no side checked throughout.
     for (let i = 0; i < 3; i += 1) {
-      game.play(findMove(game, "K 3c>3b"));
-      game.play(findMove(game, "K 1a>1b"));
-      game.play(findMove(game, "K 3b>3c"));
-      game.play(findMove(game, "K 1b>1a"));
+      game.play(findMove(game, "K 1c>1b"));
+      game.play(findMove(game, "K 3a>3b"));
+      game.play(findMove(game, "K 1b>1c"));
+      game.play(findMove(game, "K 3b>3a"));
     }
     expect(game.outcome).toEqual({ result: "sennichite" });
   });

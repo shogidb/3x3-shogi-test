@@ -42,11 +42,11 @@ function randomPosition(seed: number, plies: number): {
 
 describe("sfen", () => {
   it("serializes the default initial position", () => {
-    expect(serializeSfen(initialPosition(), 1)).toBe("2k/3/K2 b SPsp 1");
+    expect(serializeSfen(initialPosition(), 1)).toBe("k2/3/2K b SPsp 1");
   });
 
   it("parses the default initial position back", () => {
-    const parsed = parseSfen("2k/3/K2 b SPsp 1");
+    const parsed = parseSfen("k2/3/2K b SPsp 1");
     expect(parsed.position).toEqual(initialPosition());
     expect(parsed.moveCount).toBe(1);
   });
@@ -71,7 +71,7 @@ describe("sfen", () => {
 describe("url query", () => {
   it("encodes the state as a single sfen parameter", () => {
     const query = stateToQuery(initialPosition(), 1);
-    expect(query).toBe("sfen=2k%2F3%2FK2+b+SPsp+1");
+    expect(query).toBe("sfen=k2%2F3%2F2K+b+SPsp+1");
     const restored = stateFromQuery(query);
     expect(restored).not.toBeNull();
     expect(restored!.position).toEqual(initialPosition());

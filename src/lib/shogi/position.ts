@@ -57,12 +57,13 @@ export function handOf(position: Position, color: Color): Hand {
  * setup: any position within honshogi piece types and counts is allowed.
  * This default follows the classic 3san-shogi setup (only the two kings on
  * the board, one silver and one pawn in hand for each side) and is just one
- * possible subset.
+ * possible subset. Black's king sits at the bottom-right corner (file 1,
+ * rank 3) and White's at the diagonally opposite top-left (file 3, rank 1).
  */
 export function initialPosition(): Position {
   const board = emptyBoard();
-  board[2][2] = { type: "K", color: "black", promoted: false }; // file 3, rank 3
-  board[0][0] = { type: "K", color: "white", promoted: false }; // file 1, rank 1
+  board[2][0] = { type: "K", color: "black", promoted: false }; // file 1, rank 3
+  board[0][2] = { type: "K", color: "white", promoted: false }; // file 3, rank 1
   return {
     board,
     hands: {
