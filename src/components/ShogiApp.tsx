@@ -1,0 +1,468 @@
+"use client";
+
+/**
+ * The 3x3 shogi GUI: board, hands, move input with legal-target
+ * highlights, promotion choice, undo/flip/reset, position editing, SFEN
+ * sharing through the URL query, and outcome display.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Game } from "@/lib/shogi/game";
+import { generateMoves } from "@/lib/shogi/moves";
+import {
+  emptyBoard,
+  emptyHand,
+  handOf,
+  initialPosition,
+  isInCheck,
+} from "@/lib/shogi/position";
+import { HONSHOGI_COUNTS, kanjiOf } from "@/lib/shogi/pieces";
+import { parseSfen, serializeSfen } from "@/lib/shogi/sfen";
+import { stateFromQuery, stateToQuery } from "@/lib/shogi/url";
+import type {
+  Board,
+  Color,
+  Move,
+  PieceType,
+  Position,
+  Square,
+} from "@/lib/shogi/types";
+
+function sameSquare(a: Square, b: Square): boolean {
+  return a.file === b.file && a.rank === b.rank;
+}
+
+type Selection =
+  | { kind: "board"; square: Square }
+  | { kind: "hand"; pieceType: Exclude<PieceType, "K"> }
+  | null;
+
+const HAND_ORDER: Array<Exclude<PieceType, "K">> = ["R", "B", "G", "S", "N", "L", "P"];
+const EDITOR_TYPES: PieceType[] = ["K", "R", "B", "G", "S", "N", "L", "P"];
+
+function squareName(square: Square): string {
+  return `${square.file}${String.fromCharCode(96 + square.rank)}`;
+}
+
+/** Build a game from the URL query, or the default initial position. */
+function gameFromLocation(): Game {
+  if (typeof window !== "undefined") {
+    try {
+      const restored = stateFromQuery(window.location.search);
+      if (restored && hasKings(restored.position)) {
+        return new Game(restored.position, restored.moveCount);
+      }
+    } catch {
+      // Fall through to the default position on malformed input.
+    }
+  }
+  return new Game();
+}
+
+function hasKings(position: Position): boolean {
+  const count = (color: Color) =>
+    position.board
+      .flat()
+      .filter((piece) => piece && piece.type === "K" && piece.color === color).length;
+  return count("black") === 1 && count("white") === 1;
+}
+
+export default function ShogiApp() {
+  const gameRef = useRef<Game | null>(null);
+  if (gameRef.current === null) {
+    gameRef.current = gameFromLocation();
+  }
+  const game = gameRef.current;
+  const [version, setVersion] = useState(0);
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
+
+  const [selected, setSelected] = useState<Selection>(null);
+  const [promotion, setPromotion] = useState<[Move, Move] | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editorBoard, setEditorBoard] = useState<Board>(() => cloneDefaultBoard());
+  const [editorColor, setEditorColor] = useState<Color>("black");
+  const [editorPiece, setEditorPiece] = useState<PieceType>("P");
+  const [editorError, setEditorError] = useState("");
+  const [sfenInput, setSfenInput] = useState("");
+  const [sfenError, setSfenError] = useState("");
+
+  const position = game.position;
+  const turn = position.turn;
+
+  // Keep the URL query in sync so the position can be shared. The state
+  // is mutated in place, so the version counter drives the effect.
+  useEffect(() => {
+    if (typeof window === "undefined" || version < 0) return;
+    const query = stateToQuery(game.position, game.moveCount);
+    window.history.replaceState(null, "", `?${query}`);
+  }, [version, game]);
+
+  const legalMoves = editing ? [] : game.legalMoves();
+
+  const playMove = useCallback(
+    (move: Move) => {
+      game.play(move);
+      setSelected(null);
+      setPromotion(null);
+      bump();
+    },
+    [game, bump],
+  );
+
+  /** Handle a tap on a board square during play. */
+  const tapSquare = (square: Square) => {
+    if (game.outcome.result !== "in-progress") {
+      setSelected(null);
+      return;
+    }
+    // Destination of the current selection?
+    if (selected) {
+      const candidates: Move[] = [];
+      for (const move of legalMoves) {
+        if (selected.kind === "board") {
+          if (
+            move.kind === "move" &&
+            sameSquare(move.from, selected.square) &&
+            sameSquare(move.to, square)
+          ) {
+            candidates.push(move);
+          }
+        } else if (
+          move.kind === "drop" &&
+          move.pieceType === selected.pieceType &&
+          sameSquare(move.to, square)
+        ) {
+          candidates.push(move);
+        }
+      }
+      if (candidates.length === 1) {
+        playMove(candidates[0]);
+        return;
+      }
+      if (candidates.length === 2) {
+        const nonPromote = candidates.find((m) => m.kind === "move" && !m.promote);
+        const promote = candidates.find((m) => m.kind === "move" && m.promote);
+        if (nonPromote && promote) {
+          setPromotion([nonPromote, promote]);
+          return;
+        }
+      }
+    }
+    // Select a piece of the side to move?
+    const piece = position.board[square.rank - 1][square.file - 1];
+    if (piece && piece.color === turn) {
+      setSelected({ kind: "board", square });
+      return;
+    }
+    setSelected(null);
+  };
+
+  /** Handle a tap on a hand piece during play. */
+  const tapHand = (color: Color, pieceType: Exclude<PieceType, "K">) => {
+    if (editing || game.outcome.result !== "in-progress") return;
+    if (color !== turn) return;
+    setSelected(
+      selected?.kind === "hand" && selected.pieceType === pieceType
+        ? null
+        : { kind: "hand", pieceType },
+    );
+  };
+
+  const undo = () => {
+    if (game.undo()) {
+      setSelected(null);
+      setPromotion(null);
+      bump();
+    }
+  };
+
+  const reset = () => {
+    gameRef.current = new Game();
+    setSelected(null);
+    setPromotion(null);
+    bump();
+  };
+
+  const startFromEditor = () => {
+    const kings = (color: Color) =>
+      editorBoard
+        .flat()
+        .filter((piece) => piece && piece.type === "K" && piece.color === color).length;
+    if (kings("black") !== 1 || kings("white") !== 1) {
+      setEditorError("Each side needs exactly one king.");
+      return;
+    }
+    setEditorError("");
+    gameRef.current = new Game({ board: editorBoard.map((row) => row.map((p) => (p ? { ...p } : null))), hands: { black: emptyHand(), white: emptyHand() }, turn: "black" });
+    setEditing(false);
+    setSelected(null);
+    bump();
+  };
+
+  const loadSfen = () => {
+    try {
+      const parsed = parseSfen(sfenInput.trim());
+      if (!hasKings(parsed.position)) {
+        setSfenError("The position needs exactly one king per side.");
+        return;
+      }
+      gameRef.current = new Game(parsed.position, parsed.moveCount);
+      setSfenError("");
+      setSelected(null);
+      bump();
+    } catch (error) {
+      setSfenError(error instanceof Error ? error.message : "Invalid SFEN.");
+    }
+  };
+
+  const tapEditorSquare = (square: Square) => {
+    const existing = editorBoard[square.rank - 1][square.file - 1];
+    setEditorError("");
+    if (existing && existing.type === editorPiece && existing.color === editorColor) {
+      const next = editorBoard.map((row) => row.map((p) => (p === existing ? null : p)));
+      setEditorBoard(next);
+      return;
+    }
+    const onBoard = editorBoard
+      .flat()
+      .filter((piece) => piece && piece.color === editorColor && piece.type === editorPiece).length;
+    if (onBoard >= HONSHOGI_COUNTS[editorPiece]) {
+      setEditorError(`At most ${HONSHOGI_COUNTS[editorPiece]} ${editorPiece} per side.`);
+      return;
+    }
+    const next = editorBoard.map((row) => [...row]);
+    next[square.rank - 1][square.file - 1] = { type: editorPiece, color: editorColor, promoted: false };
+    setEditorBoard(next);
+  };
+
+  // Legal destinations for the current selection.
+  const destinations = new Set<string>();
+  if (selected) {
+    for (const move of legalMoves) {
+      if (
+        (selected.kind === "board" &&
+          move.kind === "move" &&
+          move.from.file === selected.square.file &&
+          move.from.rank === selected.square.rank) ||
+        (selected.kind === "hand" &&
+          move.kind === "drop" &&
+          move.pieceType === selected.pieceType)
+      ) {
+        destinations.add(`${move.to.file}-${move.to.rank}`);
+      }
+    }
+  }
+
+  const check = isInCheck(position, turn);
+  const inGame = !editing;
+  const viewRows = flipped ? [2, 1, 0] : [0, 1, 2];
+  const viewCols = flipped ? [2, 1, 0] : [0, 1, 2];
+
+  const renderHand = (color: Color) => {
+    const hand = handOf(position, color);
+    const mine = inGame && color === turn;
+    return (
+      <div className="hand">
+        <span className="hand-label">{color === "black" ? "Black" : "White"}</span>
+        {HAND_ORDER.map((type) => {
+          const count = hand[type];
+          if (count === 0) return null;
+          const isSelected =
+            mine && selected?.kind === "hand" && selected.pieceType === type;
+          return (
+            <button
+              key={type}
+              type="button"
+              className={`hand-piece${mine ? " selectable" : ""}${isSelected ? " selected" : ""}`}
+              onClick={() => tapHand(color, type)}
+            >
+              {kanjiOf({ type, color, promoted: false })}
+              {count > 1 ? `×${count}` : ""}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderBoard = (board: Board, onSquare?: (square: Square) => void) => (
+    <div className="board" role="grid">
+      {viewRows.map((rankIndex) => (
+        <div className="board-row" key={rankIndex}>
+          {viewCols.map((fileIndex) => {
+            const file = fileIndex + 1;
+            const rank = rankIndex + 1;
+            const square = { file, rank };
+            const piece = board[rankIndex][fileIndex];
+            const isDestination = destinations.has(`${file}-${rank}`);
+            const isSelectedSquare =
+              selected?.kind === "board" &&
+              selected.square.file === file &&
+              selected.square.rank === rank;
+            return (
+              <button
+                key={file}
+                type="button"
+                className={[
+                  "cell",
+                  isDestination ? "destination" : "",
+                  isSelectedSquare ? "selected" : "",
+                  piece && piece.promoted ? "promoted" : "",
+                  piece && piece.color === "white" ? "white-piece" : "",
+                ].join(" ")}
+                onClick={() => (onSquare ? onSquare(square) : tapSquare(square))}
+              >
+                {piece ? kanjiOf(piece) : ""}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+
+  const outcomeText = (() => {
+    switch (game.outcome.result) {
+      case "checkmate":
+        return `Checkmate — ${game.outcome.winner === "black" ? "Black" : "White"} wins`;
+      case "stalemate":
+        return `No legal moves — ${game.outcome.winner === "black" ? "Black" : "White"} wins`;
+      case "sennichite":
+        return "Sennichite (repetition draw)";
+      case "perpetual-check":
+        return `Perpetual check — ${game.outcome.winner === "black" ? "Black" : "White"} wins`;
+      default:
+        return "";
+    }
+  })();
+
+  const sfenNow = serializeSfen(position, game.moveCount);
+
+  return (
+    <main className="app">
+      <h1>3x3 Shogi</h1>
+
+      {inGame ? (
+        <>
+          {renderHand(flipped ? "black" : "white")}
+          {renderBoard(position.board)}
+          {renderHand(flipped ? "white" : "black")}
+
+          <div className="status">
+            <span>
+              {game.outcome.result === "in-progress"
+                ? `${turn === "black" ? "Black" : "White"} to play${check ? " — check!" : ""}`
+                : outcomeText}
+            </span>
+            <span className="ply">ply {game.moveCount}</span>
+          </div>
+
+          <div className="controls">
+            <button type="button" onClick={undo}>Undo</button>
+            <button type="button" onClick={() => setFlipped((f) => !f)}>Flip</button>
+            <button type="button" onClick={reset}>Reset</button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditorBoard(cloneDefaultBoard());
+                setEditorError("");
+                setEditing(true);
+              }}
+            >
+              Edit position
+            </button>
+          </div>
+
+          {promotion && (
+            <div className="dialog-backdrop">
+              <div className="dialog">
+                <p>Promote?</p>
+                <div className="dialog-actions">
+                  <button type="button" onClick={() => playMove(promotion[1])}>Promote</button>
+                  <button type="button" onClick={() => playMove(promotion[0])}>Do not</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <details className="share">
+            <summary>Share / load SFEN</summary>
+            <p className="sfen-current">{sfenNow}</p>
+            <div className="sfen-row">
+              <input
+                type="text"
+                value={sfenInput}
+                placeholder="Paste SFEN here"
+                onChange={(event) => setSfenInput(event.target.value)}
+              />
+              <button type="button" onClick={loadSfen}>Load</button>
+            </div>
+            {sfenError && <p className="error">{sfenError}</p>}
+          </details>
+
+          {game.moveCount > 0 && (
+            <ol className="kifu">
+              {game.moveRecords().map((record, index) => (
+                <li key={index}>{record}</li>
+              ))}
+            </ol>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="editor-color">
+            <button
+              type="button"
+              className={editorColor === "black" ? "selected" : ""}
+              onClick={() => setEditorColor("black")}
+            >
+              Black
+            </button>
+            <button
+              type="button"
+              className={editorColor === "white" ? "selected" : ""}
+              onClick={() => setEditorColor("white")}
+            >
+              White
+            </button>
+          </div>
+          <div className="editor-pieces">
+            {EDITOR_TYPES.map((type) => {
+              const onBoard = editorBoard
+                .flat()
+                .filter((piece) => piece && piece.color === editorColor && piece.type === type)
+                .length;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  className={`hand-piece${editorPiece === type ? " selected" : ""}`}
+                  onClick={() => setEditorPiece(type)}
+                >
+                  {kanjiOf({ type, color: editorColor, promoted: false })}
+                  <span className="count">{onBoard}/{HONSHOGI_COUNTS[type]}</span>
+                </button>
+              );
+            })}
+          </div>
+          {renderBoard(editorBoard, tapEditorSquare)}
+          {editorError && <p className="error">{editorError}</p>}
+          <div className="controls">
+            <button type="button" onClick={() => setEditorBoard(emptyBoard())}>Clear</button>
+            <button type="button" onClick={startFromEditor}>Play from here</button>
+            <button type="button" onClick={() => { setEditing(false); setEditorError(""); }}>Cancel</button>
+          </div>
+          <p className="hint">
+            Tap a piece type, then tap squares to place it. Tap a placed piece
+            of the same kind to remove it. Hands start empty.
+          </p>
+        </>
+      )}
+    </main>
+  );
+}
+
+function cloneDefaultBoard(): Board {
+  return initialPosition().board.map((row) => row.map((piece) => (piece ? { ...piece } : null)));
+}

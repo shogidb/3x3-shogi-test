@@ -1,0 +1,144 @@
+/**
+ * SFEN (USI) parse and serialize for 3x3 positions.
+ *
+ * Board field: ranks 1..3 top to bottom, files 3..1 left to right
+ * (file 1 is the rightmost). Uppercase letters are black (sente) pieces,
+ * lowercase white (gote). `+` marks promoted pieces. Hands list pieces in
+ * the canonical RBGSNLP order, black first then white. The move counter is
+ * the ply count starting at 1.
+ */
+
+import {
+  type Board,
+  type Color,
+  type Hand,
+  type PieceType,
+  type Position,
+  FILES,
+  RANKS,
+} from "./types";
+import { emptyBoard, emptyHand } from "./position";
+
+const HAND_ORDER: Array<Exclude<PieceType, "K">> = ["R", "B", "G", "S", "N", "L", "P"];
+
+export function serializeSfen(position: Position, moveCount: number): string {
+  const boardField = position.board
+    .map((row) => {
+      let field = "";
+      let empty = 0;
+      for (let file = FILES; file >= 1; file -= 1) {
+        const piece = row[file - 1];
+        if (!piece) {
+          empty += 1;
+          continue;
+        }
+        if (empty > 0) {
+          field += String(empty);
+          empty = 0;
+        }
+        const letter = piece.promoted ? `+${piece.type}` : piece.type;
+        field += piece.color === "black" ? letter : letter.toLowerCase();
+      }
+      if (empty > 0) field += String(empty);
+      return field;
+    })
+    .join("/");
+
+  const handParts =
+    serializeHand(position.hands.black, true) +
+    serializeHand(position.hands.white, false);
+  const handField = handParts === "" ? "-" : handParts;
+  const turnField = position.turn === "black" ? "b" : "w";
+  return `${boardField} ${turnField} ${handField} ${moveCount}`;
+}
+
+function serializeHand(hand: Hand, upper: boolean): string {
+  let result = "";
+  for (const type of HAND_ORDER) {
+    const count = hand[type];
+    if (count > 0) {
+      const letter = upper ? type : type.toLowerCase();
+      result += (count > 1 ? String(count) : "") + letter;
+    }
+  }
+  return result;
+}
+
+export interface ParsedSfen {
+  position: Position;
+  moveCount: number;
+}
+
+export function parseSfen(sfen: string): ParsedSfen {
+  const parts = sfen.trim().split(/\s+/);
+  if (parts.length !== 4) {
+    throw new Error(`invalid SFEN (expected 4 fields): ${sfen}`);
+  }
+  const [boardField, turnField, handField, countField] = parts;
+
+  const board = emptyBoard();
+  const rows = boardField.split("/");
+  if (rows.length !== RANKS) {
+    throw new Error(`invalid SFEN board (expected ${RANKS} ranks): ${boardField}`);
+  }
+  rows.forEach((rowField, rowIndex) => {
+    let file = FILES;
+    let promoteNext = false;
+    for (const char of rowField) {
+      if (char === "+") {
+        promoteNext = true;
+        continue;
+      }
+      if (/[1-9]/.test(char)) {
+        file -= Number(char);
+        continue;
+      }
+      const color: Color = char === char.toUpperCase() ? "black" : "white";
+      const type = char.toUpperCase() as PieceType;
+      if (!/^[KRBGSNLP]$/.test(type)) {
+        throw new Error(`invalid SFEN piece: ${char}`);
+      }
+      if (file < 1) {
+        throw new Error(`invalid SFEN board row: ${rowField}`);
+      }
+      board[rowIndex][file - 1] = { type, color, promoted: promoteNext };
+      promoteNext = false;
+      file -= 1;
+    }
+    if (promoteNext || file !== 0) {
+      throw new Error(`invalid SFEN board row: ${rowField}`);
+    }
+  });
+
+  if (turnField !== "b" && turnField !== "w") {
+    throw new Error(`invalid SFEN turn: ${turnField}`);
+  }
+  const turn: Color = turnField === "b" ? "black" : "white";
+
+  const hands: { black: Hand; white: Hand } = { black: emptyHand(), white: emptyHand() };
+  let current: Color = "black";
+  let count = 1;
+  for (const char of handField) {
+    if (/[1-9]/.test(char)) {
+      count = Number(char);
+      continue;
+    }
+    if (char === "-") {
+      continue;
+    }
+    const upper = char.toUpperCase();
+    if (!(HAND_ORDER as string[]).includes(upper)) {
+      throw new Error(`invalid SFEN hand piece: ${char}`);
+    }
+    current = char === upper ? "black" : "white";
+    hands[current][upper as Exclude<PieceType, "K">] += count;
+    count = 1;
+  }
+
+  const moveCount = Number(countField);
+  if (!Number.isInteger(moveCount) || moveCount < 0) {
+    throw new Error(`invalid SFEN move count: ${countField}`);
+  }
+
+  return { position: { board, hands, turn }, moveCount };
+}

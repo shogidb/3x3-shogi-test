@@ -1,2 +1,90 @@
-# 3x3-shogi-gui-test
-[WIP] 3x3 shogi GUI for Web
+# 3x3 Shogi GUI
+
+A 3x3 shogi board app for mobile web (iPhone Safari first). Built with
+Next.js (App Router), TypeScript, and a static export served from
+GitHub Pages.
+
+**Play: https://shogilab.github.io/3x3-shogi-gui-test/**
+
+## What it is
+
+3x3 shogi has no official starting setup: any position within the piece
+types and per-side counts of honshogi is allowed. This app ships a
+default position (two kings on the diagonal corners, one silver and one
+pawn in hand for each side — the classic "3san-shogi" subset) and lets
+you edit the initial position freely within those limits.
+
+The app is a board GUI, not a solver. It never suggests moves.
+
+## Rules implemented
+
+- Full legal move generation for all honshogi piece types on a 3x3
+  board, including drops.
+- No moves that leave the mover's king in check; only evasions are
+  generated while in check.
+- No double pawn (nifu).
+- No pawn-drop mate (uchifuzume).
+- No dead-piece drops: pawn and lance on the far rank, knight on the two
+  far ranks.
+- Promotion zone is the single far rank. Promotion is optional when a
+  move starts or ends in the zone, and forced for a pawn, lance, or
+  knight whose unpromoted form would be dead on the destination.
+- Checkmate and stalemate (a side with no legal move loses).
+- Sennichite: the same position (board, hands, side to move) occurring
+  four times is a draw.
+- Perpetual check: if one side checked after every one of its moves
+  within that repetition, it loses instead.
+
+## How to play
+
+- Tap a piece on the board or in your hand: legal destinations are
+  highlighted. Tap a highlighted square to move or drop.
+- When both promoting and not promoting are legal, a dialog asks. Forced
+  promotions are applied without asking.
+- Undo, board flip, and reset are available under the board.
+- "Edit position" opens an initial-position editor: pick a side and a
+  piece type, then tap squares to place or remove pieces. Per-side
+  counts follow honshogi (1 king, 1 rook, 1 bishop, 2 golds, 2 silvers,
+  2 knights, 2 lances, 9 pawns). Each side needs exactly one king.
+  Hands start empty.
+- The current position lives in the `sfen` URL query, so any position
+  can be shared by copying the URL. A SFEN string can also be pasted
+  directly under "Share / load SFEN".
+- The move list (USI-style) is shown below the board.
+
+Note: repetition counting starts from the position a URL or SFEN was
+loaded with.
+
+## Development
+
+```sh
+pnpm install
+pnpm dev      # dev server
+pnpm test     # unit + property tests
+pnpm build    # static export into out/
+```
+
+## Testing
+
+The engine is covered by 54 tests:
+
+- Movement fixtures for every piece type (base and promoted) from all
+  nine squares, for both colors, with blocking and capture cases.
+- Filter fixtures: check evasions, nifu, uchifuzume, dead drops, forced
+  and optional promotion.
+- Perft regression values from the default position
+  (depth 1–4: 14 / 135 / 936 / 5385).
+- Mate, stalemate, sennichite, and perpetual-check fixtures.
+- State transitions with exact undo restoration.
+- SFEN and URL-query roundtrip property tests (fast-check, 200 runs
+  each) over random legal playouts.
+
+## Deployment
+
+`.github/workflows/pages.yml` runs the tests, builds the static export,
+and deploys `out/` to GitHub Pages with a `basePath` of
+`/3x3-shogi-gui-test`.
+
+## License
+
+MIT

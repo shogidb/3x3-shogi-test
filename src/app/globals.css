@@ -1,0 +1,257 @@
+/* 3x3 shogi GUI styles: mobile-first, iPhone portrait. */
+
+:root {
+  color-scheme: light;
+  --board-bg: #dcb35c;
+  --line: #7a5b2a;
+  --select: #4a90d9;
+  --target: #7bc47b;
+  --promoted: #c0392b;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #f5efe0;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  color: #222;
+}
+
+.app {
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 100dvh;
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0;
+  text-align: center;
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--board-bg);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+
+.board-row {
+  display: flex;
+  width: 100%;
+}
+
+.cell {
+  flex: 1 1 0;
+  aspect-ratio: 1 / 1;
+  min-height: 28vw;
+  max-height: 7.5rem;
+  font-size: clamp(1.8rem, 9vw, 3rem);
+  font-family: inherit;
+  line-height: 1;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: #1a1a1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cell.white-piece {
+  transform: rotate(180deg);
+}
+
+.cell.promoted {
+  color: var(--promoted);
+}
+
+.cell.destination {
+  background: var(--target);
+}
+
+.cell.selected {
+  background: var(--select);
+  color: #fff;
+}
+
+.cell.selected.promoted {
+  color: #ffd7d0;
+}
+
+.hand {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  min-height: 2.6rem;
+  padding: 0.2rem 0.4rem;
+  background: #efe4c8;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.hand-label {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.hand-piece {
+  font-family: inherit;
+  font-size: 1.4rem;
+  padding: 0.25rem 0.6rem;
+  background: #fff8e8;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  min-height: 2.4rem;
+  cursor: pointer;
+}
+
+.hand-piece.selectable {
+  border-color: var(--select);
+}
+
+.hand-piece.selected {
+  background: var(--select);
+  color: #fff;
+}
+
+.hand-piece .count {
+  font-size: 0.75rem;
+  margin-left: 0.2rem;
+}
+
+.status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1rem;
+}
+
+.ply {
+  opacity: 0.6;
+  font-size: 0.85rem;
+}
+
+.controls {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.controls button,
+.editor-color button,
+.dialog button {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 0.6rem 1rem;
+  min-height: 2.75rem;
+  background: #fff8e8;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.controls button:active,
+.editor-color button:active {
+  background: #e8d9b0;
+}
+
+.editor-color {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.editor-color button.selected {
+  background: var(--select);
+  color: #fff;
+}
+
+.editor-pieces {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  background: #fff8e8;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem 1.5rem;
+  text-align: center;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.share {
+  font-size: 0.95rem;
+}
+
+.sfen-current {
+  word-break: break-all;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  background: #fff8e8;
+  padding: 0.4rem;
+  border-radius: 4px;
+}
+
+.sfen-row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.sfen-row input {
+  flex: 1;
+  font-size: 0.9rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  min-height: 2.5rem;
+}
+
+.error {
+  color: var(--promoted);
+  font-size: 0.9rem;
+  margin: 0.2rem 0;
+}
+
+.hint {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.kifu {
+  margin: 0;
+  padding-left: 1.5rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  columns: 2;
+}
