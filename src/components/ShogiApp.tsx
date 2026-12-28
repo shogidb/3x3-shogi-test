@@ -256,8 +256,11 @@ export default function ShogiApp() {
 
   const check = isInCheck(position, turn);
   const inGame = !editing;
+  // Standard shogi/SFEN orientation: file 1 is rightmost from Black's side,
+  // so the left-to-right display order is file 3, 2, 1 (and reversed when
+  // the board is flipped to White's side).
   const viewRows = flipped ? [2, 1, 0] : [0, 1, 2];
-  const viewCols = flipped ? [2, 1, 0] : [0, 1, 2];
+  const viewCols = flipped ? [0, 1, 2] : [2, 1, 0];
 
   const renderHand = (color: Color) => {
     const hand = handOf(position, color);
