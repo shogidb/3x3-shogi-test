@@ -150,8 +150,10 @@ export function makePiece(type: PieceType, color: Color, promoted = false): Piec
 export function pieceImage(piece: Piece): string {
   const prefix = piece.color === "black" ? "black_" : "white_";
   const base = "/3x3-shogi-gui-test/pieces/";
+  // Asset version busts cached copies when the image set is swapped.
+  const version = "?v=2";
   if (piece.type === "K") {
-    return `${base}${prefix}${piece.color === "black" ? "king2" : "king"}.png`;
+    return `${base}${prefix}${piece.color === "black" ? "king2" : "king"}.png${version}`;
   }
   const promotedNames: Partial<Record<PieceType, string>> = {
     R: "dragon",
@@ -174,7 +176,7 @@ export function pieceImage(piece: Piece): string {
   const name = piece.promoted
     ? (promotedNames[piece.type] ?? names[piece.type])
     : names[piece.type];
-  return `${base}${prefix}${name}.png`;
+  return `${base}${prefix}${name}.png${version}`;
 }
 
 /** Honshogi per-side piece counts. */
