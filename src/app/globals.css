@@ -54,11 +54,12 @@ h1 {
 }
 
 .cell {
+  /* Size derives from the flex width only; never from viewport units, so
+     aspect-ratio cannot transfer a huge min-height into a min-width. */
   flex: 1 1 0;
+  min-width: 0;
   aspect-ratio: 1 / 1;
-  min-height: 28vw;
-  max-height: 7.5rem;
-  font-size: clamp(1.8rem, 9vw, 3rem);
+  font-size: clamp(1.5rem, 5.5vw, 3rem);
   font-family: inherit;
   line-height: 1;
   background: transparent;
@@ -69,6 +70,7 @@ h1 {
   justify-content: center;
   cursor: pointer;
   user-select: none;
+  overflow: hidden;
 }
 
 .cell.white-piece {
