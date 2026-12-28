@@ -73,12 +73,19 @@ h1 {
   overflow: hidden;
 }
 
-.cell.white-piece {
-  transform: rotate(180deg);
+/* Wooden piece PNGs have both orientations baked in; do not rotate white. */
+.piece-image {
+  display: block;
+  width: 94%;
+  height: 94%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
-.cell.promoted {
-  color: var(--promoted);
+.hand-piece .piece-image,
+.editor-pieces .piece-image {
+  width: auto;
+  height: 1.8rem;
 }
 
 .cell.destination {

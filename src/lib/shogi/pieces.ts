@@ -142,6 +142,41 @@ export function makePiece(type: PieceType, color: Color, promoted = false): Piec
   return { type, color, promoted };
 }
 
+/**
+ * Path to the CC0 wooden piece image for a piece. The white asset set is
+ * already drawn rotated 180 degrees, so callers must not rotate it in CSS.
+ * Black's king uses the 玉 variant (king2); white's uses the 王 variant.
+ */
+export function pieceImage(piece: Piece): string {
+  const prefix = piece.color === "black" ? "black_" : "white_";
+  const base = "/3x3-shogi-gui-test/pieces/";
+  if (piece.type === "K") {
+    return `${base}${prefix}${piece.color === "black" ? "king2" : "king"}.png`;
+  }
+  const promotedNames: Partial<Record<PieceType, string>> = {
+    R: "dragon",
+    B: "horse",
+    S: "prom_silver",
+    N: "prom_knight",
+    L: "prom_lance",
+    P: "prom_pawn",
+  };
+  const names: Record<PieceType, string> = {
+    K: "king",
+    R: "rook",
+    B: "bishop",
+    G: "gold",
+    S: "silver",
+    N: "knight",
+    L: "lance",
+    P: "pawn",
+  };
+  const name = piece.promoted
+    ? (promotedNames[piece.type] ?? names[piece.type])
+    : names[piece.type];
+  return `${base}${prefix}${name}.png`;
+}
+
 /** Check honshogi per-side piece counts, used by the initial position editor. */
 export const HONSHOGI_COUNTS: Record<PieceType, number> = {
   K: 1,

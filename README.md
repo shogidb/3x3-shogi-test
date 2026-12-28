@@ -85,6 +85,12 @@ The engine is covered by 54 tests:
 and deploys `out/` to GitHub Pages with a `basePath` of
 `/3x3-shogi-gui-test`.
 
+## Piece images
+
+The wooden piece images in `public/pieces/` come from `hitomoji_wood` and
+are dedicated to the public domain under CC0. The white piece assets are
+already drawn rotated 180 degrees, matching the viewing angle of White.
+
 ## License
 
-MIT
+MIT (code); CC0 (piece images)

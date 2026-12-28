@@ -16,7 +16,7 @@ import {
   initialPosition,
   isInCheck,
 } from "@/lib/shogi/position";
-import { HONSHOGI_COUNTS, kanjiOf } from "@/lib/shogi/pieces";
+import { HONSHOGI_COUNTS, kanjiOf, pieceImage } from "@/lib/shogi/pieces";
 import { parseSfen, serializeSfen } from "@/lib/shogi/sfen";
 import { stateFromQuery, stateToQuery } from "@/lib/shogi/url";
 import type {
@@ -270,6 +270,7 @@ export default function ShogiApp() {
           if (count === 0) return null;
           const isSelected =
             mine && selected?.kind === "hand" && selected.pieceType === type;
+          const sample = { type, color, promoted: false };
           return (
             <button
               key={type}
@@ -277,7 +278,11 @@ export default function ShogiApp() {
               className={`hand-piece${mine ? " selectable" : ""}${isSelected ? " selected" : ""}`}
               onClick={() => tapHand(color, type)}
             >
-              {kanjiOf({ type, color, promoted: false })}
+              <img
+                className="piece-image"
+                src={pieceImage(sample)}
+                alt={kanjiOf(sample)}
+              />
               {count > 1 ? `×${count}` : ""}
             </button>
           );
@@ -308,12 +313,16 @@ export default function ShogiApp() {
                   "cell",
                   isDestination ? "destination" : "",
                   isSelectedSquare ? "selected" : "",
-                  piece && piece.promoted ? "promoted" : "",
-                  piece && piece.color === "white" ? "white-piece" : "",
                 ].join(" ")}
                 onClick={() => (onSquare ? onSquare(square) : tapSquare(square))}
               >
-                {piece ? kanjiOf(piece) : ""}
+                {piece ? (
+                  <img
+                    className="piece-image"
+                    src={pieceImage(piece)}
+                    alt={kanjiOf(piece)}
+                  />
+                ) : null}
               </button>
             );
           })}
@@ -440,7 +449,11 @@ export default function ShogiApp() {
                   className={`hand-piece${editorPiece === type ? " selected" : ""}`}
                   onClick={() => setEditorPiece(type)}
                 >
-                  {kanjiOf({ type, color: editorColor, promoted: false })}
+                  <img
+                    className="piece-image"
+                    src={pieceImage({ type, color: editorColor, promoted: false })}
+                    alt={kanjiOf({ type, color: editorColor, promoted: false })}
+                  />
                   <span className="count">{onBoard}/{HONSHOGI_COUNTS[type]}</span>
                 </button>
               );
