@@ -90,8 +90,8 @@ and deploys `out/` to GitHub Pages with a `basePath` of
 
 ## Piece images
 
-The wooden piece images in `public/pieces/` come from `hitomoji_wood` and
-are dedicated to the public domain under CC0. The white piece assets are
+The piece images in `public/pieces/` come from `hitomoji` and are
+dedicated to the public domain under CC0. The white piece assets are
 already drawn rotated 180 degrees, matching the viewing angle of White.
 
 ## License
