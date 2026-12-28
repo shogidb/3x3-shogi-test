@@ -9,19 +9,19 @@ import { Game } from "./game";
 import { generateMoves, isCheckmate, isStalemate } from "./moves";
 import { initialPosition, emptyBoard, emptyHand } from "./position";
 
-function positionFrom(rows: string, turn: "black" | "white"): Position {
+function positionFrom(rows: string, turn: "sente" | "gote"): Position {
   const board = emptyBoard();
   rows.split("/").forEach((row, rowIndex) => {
     [...row].forEach((char, columnIndex) => {
       if (char === ".") return;
       board[rowIndex][columnIndex] = {
         type: char.toUpperCase() as "P",
-        color: char === char.toUpperCase() ? "black" : "white",
+        color: char === char.toUpperCase() ? "sente" : "gote",
         promoted: false,
       };
     });
   });
-  return { board, hands: { black: emptyHand(), white: emptyHand() }, turn };
+  return { board, hands: { sente: emptyHand(), gote: emptyHand() }, turn };
 }
 
 /**
@@ -49,25 +49,25 @@ function describeMove(move: Move): string {
 
 describe("outcomes", () => {
   it("detects checkmate", () => {
-    // White to move: the silver checks 1a; gold covers 1b/2b; silver covers
+    // Gote to move: the silver checks 1a; gold covers 1b/2b; silver covers
     // 2a; no hand, no blocks.
-    const mate = positionFrom("k../.S./.GK", "white");
+    const mate = positionFrom("k../.S./.GK", "gote");
     expect(isCheckmate(mate)).toBe(true);
     // Without the gold the king escapes to 2b: check, not mate.
-    const notMate = positionFrom("k../.S./..K", "white");
+    const notMate = positionFrom("k../.S./..K", "gote");
     expect(isCheckmate(notMate)).toBe(false);
   });
 
   it("detects stalemate as a loss for the side to move", () => {
-    // White king 1a; silver 1c covers 1b/2b; knight 3c covers 2a; black
+    // Gote king 1a; silver 1c covers 1b/2b; knight 3c covers 2a; sente
     // king 3a covers 2a/2b. Not in check, no legal move, empty hand.
-    const stalemate = positionFrom("k.K/.../S.N", "white");
+    const stalemate = positionFrom("k.K/.../S.N", "gote");
     expect(isStalemate(stalemate)).toBe(true);
     expect(isCheckmate(stalemate)).toBe(false);
   });
 
   it("declares sennichite after a fourfold repetition", () => {
-    const game = new Game(positionFrom("k../..G/..K", "black"));
+    const game = new Game(positionFrom("k../..G/..K", "sente"));
     const loop = ["G 3b>3a", "K 1a>1b", "G 3a>3b", "K 1b>1a"];
     for (let cycle = 0; cycle < 2; cycle += 1) {
       for (const spec of loop) {
@@ -83,16 +83,16 @@ describe("outcomes", () => {
   });
 
   it("declares a loss for continuous check through a fourfold repetition", () => {
-    const game = new Game(positionFrom("k../..R/..K", "black"));
+    const game = new Game(positionFrom("k../..R/..K", "sente"));
     const loop = ["R 3b>3a", "K 1a>1b", "R 3a>3b", "K 1b>1a"];
     for (let i = 0; i < 3; i += 1) {
       for (const spec of loop) {
         game.play(findMove(game, spec));
       }
     }
-    // Three cycles: the fourth occurrence triggers the rule, and black
+    // Three cycles: the fourth occurrence triggers the rule, and sente
     // checked after every one of its moves.
-    expect(game.outcome).toEqual({ result: "perpetual-check", winner: "white" });
+    expect(game.outcome).toEqual({ result: "perpetual-check", winner: "gote" });
   });
 
   it("a fourfold repetition without continuous check is a draw, not a loss", () => {

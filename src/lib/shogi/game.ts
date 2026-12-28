@@ -101,8 +101,8 @@ export class Game {
       const moves = segment.filter((entry) => entry.mover === color);
       return moves.length > 0 && moves.every((entry) => entry.givesCheck);
     };
-    if (allChecks("black")) return { result: "perpetual-check", winner: "white" };
-    if (allChecks("white")) return { result: "perpetual-check", winner: "black" };
+    if (allChecks("sente")) return { result: "perpetual-check", winner: "gote" };
+    if (allChecks("gote")) return { result: "perpetual-check", winner: "sente" };
     return { result: "sennichite" };
   }
 

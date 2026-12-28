@@ -2,9 +2,9 @@
  * SFEN (USI) parse and serialize for 3x3 positions.
  *
  * Board field: ranks 1..3 top to bottom, files 3..1 left to right
- * (file 1 is the rightmost). Uppercase letters are black (sente) pieces,
- * lowercase white (gote). `+` marks promoted pieces. Hands list pieces in
- * the canonical RBGSNLP order, black first then white. The move counter is
+ * (file 1 is the rightmost). Uppercase letters are sente (sente) pieces,
+ * lowercase gote (gote). `+` marks promoted pieces. Hands list pieces in
+ * the canonical RBGSNLP order, sente first then gote. The move counter is
  * the ply count starting at 1.
  */
 
@@ -37,7 +37,7 @@ export function serializeSfen(position: Position, moveCount: number): string {
           empty = 0;
         }
         const letter = piece.promoted ? `+${piece.type}` : piece.type;
-        field += piece.color === "black" ? letter : letter.toLowerCase();
+        field += piece.color === "sente" ? letter : letter.toLowerCase();
       }
       if (empty > 0) field += String(empty);
       return field;
@@ -45,10 +45,10 @@ export function serializeSfen(position: Position, moveCount: number): string {
     .join("/");
 
   const handParts =
-    serializeHand(position.hands.black, true) +
-    serializeHand(position.hands.white, false);
+    serializeHand(position.hands.sente, true) +
+    serializeHand(position.hands.gote, false);
   const handField = handParts === "" ? "-" : handParts;
-  const turnField = position.turn === "black" ? "b" : "w";
+  const turnField = position.turn === "sente" ? "b" : "w";
   return `${boardField} ${turnField} ${handField} ${moveCount}`;
 }
 
@@ -93,7 +93,7 @@ export function parseSfen(sfen: string): ParsedSfen {
         file -= Number(char);
         continue;
       }
-      const color: Color = char === char.toUpperCase() ? "black" : "white";
+      const color: Color = char === char.toUpperCase() ? "sente" : "gote";
       const type = char.toUpperCase() as PieceType;
       if (!/^[KRBGSNLP]$/.test(type)) {
         throw new Error(`invalid SFEN piece: ${char}`);
@@ -113,10 +113,10 @@ export function parseSfen(sfen: string): ParsedSfen {
   if (turnField !== "b" && turnField !== "w") {
     throw new Error(`invalid SFEN turn: ${turnField}`);
   }
-  const turn: Color = turnField === "b" ? "black" : "white";
+  const turn: Color = turnField === "b" ? "sente" : "gote";
 
-  const hands: { black: Hand; white: Hand } = { black: emptyHand(), white: emptyHand() };
-  let current: Color = "black";
+  const hands: { sente: Hand; gote: Hand } = { sente: emptyHand(), gote: emptyHand() };
+  let current: Color = "sente";
   let count = 1;
   for (const char of handField) {
     if (/[1-9]/.test(char)) {
@@ -130,7 +130,7 @@ export function parseSfen(sfen: string): ParsedSfen {
     if (!(HAND_ORDER as string[]).includes(upper)) {
       throw new Error(`invalid SFEN hand piece: ${char}`);
     }
-    current = char === upper ? "black" : "white";
+    current = char === upper ? "sente" : "gote";
     hands[current][upper as Exclude<PieceType, "K">] += count;
     count = 1;
   }

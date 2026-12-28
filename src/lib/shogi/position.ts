@@ -37,8 +37,8 @@ export function clonePosition(position: Position): Position {
   return {
     board: cloneBoard(position.board),
     hands: {
-      black: { ...position.hands.black },
-      white: { ...position.hands.white },
+      sente: { ...position.hands.sente },
+      gote: { ...position.hands.gote },
     },
     turn: position.turn,
   };
@@ -49,7 +49,7 @@ export function pieceAt(position: Position, square: Square): Piece | null {
 }
 
 export function handOf(position: Position, color: Color): Hand {
-  return color === "black" ? position.hands.black : position.hands.white;
+  return color === "sente" ? position.hands.sente : position.hands.gote;
 }
 
 /**
@@ -57,21 +57,21 @@ export function handOf(position: Position, color: Color): Hand {
  * setup: any position within honshogi piece types and counts is allowed.
  * This default follows the classic 3san-shogi setup (only the two kings on
  * the board, one silver and one pawn in hand for each side) and is just one
- * possible subset. In the standard diagram Black's king sits at the
- * bottom-left corner (file 3, rank 3) and White's at the diagonally
+ * possible subset. In the standard diagram Sente's king sits at the
+ * bottom-left corner (file 3, rank 3) and Gote's at the diagonally
  * opposite top-right (file 1, rank 1).
  */
 export function initialPosition(): Position {
   const board = emptyBoard();
-  board[2][2] = { type: "K", color: "black", promoted: false }; // file 3, rank 3
-  board[0][0] = { type: "K", color: "white", promoted: false }; // file 1, rank 1
+  board[2][2] = { type: "K", color: "sente", promoted: false }; // file 3, rank 3
+  board[0][0] = { type: "K", color: "gote", promoted: false }; // file 1, rank 1
   return {
     board,
     hands: {
-      black: { R: 0, B: 0, G: 0, S: 1, N: 0, L: 0, P: 1 },
-      white: { R: 0, B: 0, G: 0, S: 1, N: 0, L: 0, P: 1 },
+      sente: { R: 0, B: 0, G: 0, S: 1, N: 0, L: 0, P: 1 },
+      gote: { R: 0, B: 0, G: 0, S: 1, N: 0, L: 0, P: 1 },
     },
-    turn: "black",
+    turn: "sente",
   };
 }
 
@@ -211,13 +211,13 @@ export function repetitionKey(position: Position): string {
           if (!piece) return ".";
           const letter = piece.type;
           const promotedMark = piece.promoted ? "+" : "";
-          return piece.color === "black" ? promotedMark + letter : promotedMark + letter.toLowerCase();
+          return piece.color === "sente" ? promotedMark + letter : promotedMark + letter.toLowerCase();
         })
         .join(""),
     )
     .join("/");
   const handPart =
-    serializeHand(position.hands.black) + "-" + serializeHand(position.hands.white);
+    serializeHand(position.hands.sente) + "-" + serializeHand(position.hands.gote);
   return `${boardPart} ${position.turn[0]} ${handPart}`;
 }
 

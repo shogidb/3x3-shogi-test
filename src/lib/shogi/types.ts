@@ -2,15 +2,15 @@
  * Core types for 3x3 shogi.
  *
  * Board coordinates follow shogi conventions:
- * - file 1 is the rightmost column, file 3 the leftmost (as seen by Black).
- * - rank 1 is the top row (White's camp / Black's promotion zone),
- *   rank 3 is the bottom row (Black's camp / White's promotion zone).
+ * - file 1 is the rightmost column, file 3 the leftmost (as seen by Sente).
+ * - rank 1 is the top row (Gote's camp / Sente's promotion zone),
+ *   rank 3 is the bottom row (Sente's camp / Gote's promotion zone).
  *
- * "Black" (sente) moves first and advances toward rank 1.
+ * "Sente" (sente) moves first and advances toward rank 1.
  * Documents and comments in this repository are in English.
  */
 
-export type Color = "black" | "white";
+export type Color = "sente" | "gote";
 
 /** All piece types that exist in honshogi. */
 export type PieceType = "K" | "R" | "B" | "G" | "S" | "N" | "L" | "P";
@@ -35,8 +35,8 @@ export type Board = (Piece | null)[][];
 export type Hand = Record<Exclude<PieceType, "K">, number>;
 
 export interface Hands {
-  black: Hand;
-  white: Hand;
+  sente: Hand;
+  gote: Hand;
 }
 
 export interface Position {
@@ -68,19 +68,19 @@ export type Move = BoardMove | DropMove;
 export const FILES = 3;
 export const RANKS = 3;
 
-/** Rank 1 for black, rank 3 for white: the single-rank promotion zone. */
+/** Rank 1 for sente, rank 3 for gote: the single-rank promotion zone. */
 export function promotionZoneRank(color: Color): number {
-  return color === "black" ? 1 : 3;
+  return color === "sente" ? 1 : 3;
 }
 
 /** The rank the color moves toward. */
 export function forwardRank(color: Color): number {
-  return color === "black" ? 1 : 3;
+  return color === "sente" ? 1 : 3;
 }
 
 /** Rank delta for one step "forward" for the color. */
 export function forwardStep(color: Color): number {
-  return color === "black" ? -1 : 1;
+  return color === "sente" ? -1 : 1;
 }
 
 export function inBoard(file: number, rank: number): boolean {
@@ -92,5 +92,5 @@ export function sameSquare(a: Square, b: Square): boolean {
 }
 
 export function other(color: Color): Color {
-  return color === "black" ? "white" : "black";
+  return color === "sente" ? "gote" : "sente";
 }

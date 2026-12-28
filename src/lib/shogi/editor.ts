@@ -21,7 +21,7 @@ export function editorUsed(board: Board, hands: Hands, type: PieceType): number 
     }
   }
   if (type !== "K") {
-    total += hands.black[type] + hands.white[type];
+    total += hands.sente[type] + hands.gote[type];
   }
   return total;
 }

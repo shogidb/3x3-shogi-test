@@ -63,7 +63,7 @@ function boardMovesForPiece(
       promotable &&
       ((piece!.type === "P" || piece!.type === "L") && to.rank === zone ||
         (piece!.type === "N" &&
-          (piece!.color === "black" ? to.rank <= 2 : to.rank >= 2)));
+          (piece!.color === "sente" ? to.rank <= 2 : to.rank >= 2)));
     if (promotable && zoneInvolved) {
       if (forced) {
         moves.push({ kind: "move", from, to, promote: true, forcedPromotion: true });
@@ -96,7 +96,7 @@ function isDeadDrop(color: Color, type: Exclude<PieceType, "K">, square: Square)
   const zone = promotionZoneRank(color);
   if (type === "P" || type === "L") return square.rank === zone;
   if (type === "N") {
-    return color === "black" ? square.rank <= 2 : square.rank >= 2;
+    return color === "sente" ? square.rank <= 2 : square.rank >= 2;
   }
   return false;
 }

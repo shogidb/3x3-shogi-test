@@ -2,7 +2,7 @@
  * Movement fixtures: for every honshogi piece type (and promoted form),
  * the exact destination set from each of the nine squares on an otherwise
  * empty board. Tables are hand-written from the movement rules and are
- * independent of the implementation. White fixtures mirror black by rank.
+ * independent of the implementation. Gote fixtures mirror sente by rank.
  */
 
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ function notationOf(square: Square): string {
   return `${square.file}${String.fromCharCode(96 + square.rank)}`;
 }
 
-/** Mirror a square between black and white (rank a <-> c). */
+/** Mirror a square between sente and gote (rank a <-> c). */
 function mirror(notation: string): string {
   const rank = notation[1];
   const flipped = rank === "a" ? "c" : rank === "c" ? "a" : "b";
@@ -149,7 +149,7 @@ function boardWith(piece: Piece, square: Square) {
 }
 
 function destinationSet(board: ReturnType<typeof emptyBoard>, color: Color): Set<string> {
-  const position = { board, hands: { black: emptyHand(), white: emptyHand() }, turn: color };
+  const position = { board, hands: { sente: emptyHand(), gote: emptyHand() }, turn: color };
   return new Set(generateMoves(position).map((move) => notationOf(move.to)));
 }
 
@@ -159,13 +159,13 @@ const TYPES: PieceType[] = ["P", "L", "N", "S", "G", "R", "B", "K"];
 describe("movement fixtures", () => {
   describe("unpromoted pieces", () => {
     for (const type of TYPES) {
-      for (const color of ["black", "white"] as Color[]) {
+      for (const color of ["sente", "gote"] as Color[]) {
         it(`${color} ${type}`, () => {
           const fixture = BASIC_FIXTURES[type];
           for (const from of ALL_SQUARES) {
-            const square = color === "black" ? sq(from) : sq(mirror(from));
+            const square = color === "sente" ? sq(from) : sq(mirror(from));
             const expected =
-              color === "black"
+              color === "sente"
                 ? new Set(targets(fixture[from]))
                 : new Set(targets(fixture[from]).map(mirror));
             const board = boardWith({ type, color, promoted: false }, square);
@@ -178,13 +178,13 @@ describe("movement fixtures", () => {
 
   describe("promoted pieces", () => {
     for (const type of ["S", "N", "L", "P", "B", "R"] as PieceType[]) {
-      for (const color of ["black", "white"] as Color[]) {
+      for (const color of ["sente", "gote"] as Color[]) {
         it(`${color} +${type}`, () => {
           const fixture = PROMOTED_FIXTURES[type]!;
           for (const from of ALL_SQUARES) {
-            const square = color === "black" ? sq(from) : sq(mirror(from));
+            const square = color === "sente" ? sq(from) : sq(mirror(from));
             const expected =
-              color === "black"
+              color === "sente"
                 ? new Set(targets(fixture[from]))
                 : new Set(targets(fixture[from]).map(mirror));
             const board = boardWith({ type, color, promoted: true }, square);
@@ -196,17 +196,17 @@ describe("movement fixtures", () => {
   });
 
   it("a sliding piece is blocked by an own piece and stops on a capture", () => {
-    // Black rook at 2b, own silver at 2a: the 2a square and beyond are cut.
+    // Sente rook at 2b, own silver at 2a: the 2a square and beyond are cut.
     const board = emptyBoard();
-    board[1][1] = { type: "R", color: "black", promoted: false };
-    board[0][1] = { type: "S", color: "black", promoted: false };
-    expect(destinationSet(board, "black")).toEqual(new Set(targets("1b,2c,3b")));
+    board[1][1] = { type: "R", color: "sente", promoted: false };
+    board[0][1] = { type: "S", color: "sente", promoted: false };
+    expect(destinationSet(board, "sente")).toEqual(new Set(targets("1b,2c,3b")));
 
     // Enemy gold at 2a instead: the rook captures there and stops.
     const board2 = emptyBoard();
-    board2[1][1] = { type: "R", color: "black", promoted: false };
-    board2[0][1] = { type: "G", color: "white", promoted: false };
-    expect(destinationSet(board2, "black")).toEqual(
+    board2[1][1] = { type: "R", color: "sente", promoted: false };
+    board2[0][1] = { type: "G", color: "gote", promoted: false };
+    expect(destinationSet(board2, "sente")).toEqual(
       new Set(targets("1b,2a,2c,3b")),
     );
   });

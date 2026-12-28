@@ -2,9 +2,9 @@
  * Piece definitions and movement for honshogi piece types on a 3x3 board.
  *
  * Deltas are relative steps from the mover's perspective, where
- * `dr = -1` means one step toward rank 1 for black. For white, ranks are
- * mirrored: raw deltas are written from black's point of view and flipped
- * when the mover is white.
+ * `dr = -1` means one step toward rank 1 for sente. For gote, ranks are
+ * mirrored: raw deltas are written from sente's point of view and flipped
+ * when the mover is gote.
  */
 
 import type { Color, Piece, PieceType, PromotableType, Square } from "./types";
@@ -63,7 +63,7 @@ export interface Movement {
 }
 
 export function movementOf(piece: Piece): Movement {
-  const d = piece.color === "black" ? 1 : -1;
+  const d = piece.color === "sente" ? 1 : -1;
   const flip = (delta: Delta): Delta => ({ df: delta.df, dr: delta.dr * d });
   const step = (deltas: Delta[]): Delta[] => deltas.map(flip);
   const slide = (deltas: Delta[]): Delta[] => deltas.map(flip);
@@ -118,7 +118,7 @@ export function baseType(piece: Piece): PieceType {
 /** Kanji shown on the piece face. */
 export function kanjiOf(piece: Piece): string {
   const table: Record<string, string> = {
-    K: piece.color === "black" ? "玉" : "王",
+    K: piece.color === "sente" ? "玉" : "王",
     R: "飛",
     B: "角",
     G: "金",
@@ -143,17 +143,17 @@ export function makePiece(type: PieceType, color: Color, promoted = false): Piec
 }
 
 /**
- * Path to the CC0 wooden piece image for a piece. The white asset set is
- * already drawn rotated 180 degrees, so callers must not rotate it in CSS.
- * Black's king uses the 玉 variant (king2); white's uses the 王 variant.
+ * Path to the CC0 piece image for a piece. The gote asset set is already
+ * drawn rotated 180 degrees, so callers must not rotate it in CSS.
+ * Sente's king uses the 玉 variant (king2); gote's uses the 王 variant.
  */
 export function pieceImage(piece: Piece): string {
-  const prefix = piece.color === "black" ? "black_" : "white_";
+  const prefix = piece.color === "sente" ? "sente_" : "gote_";
   const base = "/3x3-shogi-gui-test/pieces/";
   // Asset version busts cached copies when the image set is swapped.
-  const version = "?v=2";
+  const version = "?v=3";
   if (piece.type === "K") {
-    return `${base}${prefix}${piece.color === "black" ? "king2" : "king"}.png${version}`;
+    return `${base}${prefix}${piece.color === "sente" ? "king2" : "king"}.png${version}`;
   }
   const promotedNames: Partial<Record<PieceType, string>> = {
     R: "dragon",

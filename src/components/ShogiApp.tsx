@@ -32,7 +32,7 @@ import type {
 } from "@/lib/shogi/types";
 
 function cloneHands(hands: Hands): Hands {
-  return { black: { ...hands.black }, white: { ...hands.white } };
+  return { sente: { ...hands.sente }, gote: { ...hands.gote } };
 }
 
 function sameSquare(a: Square, b: Square): boolean {
@@ -71,7 +71,7 @@ function hasKings(position: Position): boolean {
     position.board
       .flat()
       .filter((piece) => piece && piece.type === "K" && piece.color === color).length;
-  return count("black") === 1 && count("white") === 1;
+  return count("sente") === 1 && count("gote") === 1;
 }
 
 export default function ShogiApp() {
@@ -89,10 +89,10 @@ export default function ShogiApp() {
   const [editing, setEditing] = useState(false);
   const [editorBoard, setEditorBoard] = useState<Board>(() => cloneDefaultBoard());
   const [editorHands, setEditorHands] = useState<Hands>(() => ({
-    black: emptyHand(),
-    white: emptyHand(),
+    sente: emptyHand(),
+    gote: emptyHand(),
   }));
-  const [editorColor, setEditorColor] = useState<Color>("black");
+  const [editorColor, setEditorColor] = useState<Color>("sente");
   const [editorPiece, setEditorPiece] = useState<PieceType>("P");
   const [editorError, setEditorError] = useState("");
   const [sfenInput, setSfenInput] = useState("");
@@ -200,7 +200,7 @@ export default function ShogiApp() {
       editorBoard
         .flat()
         .filter((piece) => piece && piece.type === "K" && piece.color === color).length;
-    if (kings("black") !== 1 || kings("white") !== 1) {
+    if (kings("sente") !== 1 || kings("gote") !== 1) {
       setEditorError("Each side needs exactly one king.");
       return;
     }
@@ -208,7 +208,7 @@ export default function ShogiApp() {
     gameRef.current = new Game({
       board: editorBoard.map((row) => row.map((p) => (p ? { ...p } : null))),
       hands: cloneHands(editorHands),
-      turn: "black",
+      turn: "sente",
     });
     setEditing(false);
     setSelected(null);
@@ -276,8 +276,8 @@ export default function ShogiApp() {
     if (editorHands[color][type] === 0) return;
     setEditorError("");
     setEditorHands({
-      black: { ...editorHands.black },
-      white: { ...editorHands.white },
+      sente: { ...editorHands.sente },
+      gote: { ...editorHands.gote },
       [color]: { ...editorHands[color], [type]: editorHands[color][type] - 1 },
     });
   };
@@ -302,9 +302,9 @@ export default function ShogiApp() {
 
   const check = isInCheck(position, turn);
   const inGame = !editing;
-  // Standard shogi/SFEN orientation: file 1 is rightmost from Black's side,
+  // Standard shogi/SFEN orientation: file 1 is rightmost from Sente's side,
   // so the left-to-right display order is file 3, 2, 1 (and reversed when
-  // the board is flipped to White's side).
+  // the board is flipped to Gote's side).
   const viewRows = flipped ? [2, 1, 0] : [0, 1, 2];
   const viewCols = flipped ? [0, 1, 2] : [2, 1, 0];
 
@@ -313,7 +313,7 @@ export default function ShogiApp() {
     const mine = inGame && color === turn;
     return (
       <div className="hand">
-        <span className="hand-label">{color === "black" ? "Black" : "White"}</span>
+        <span className="hand-label">{color === "sente" ? "Sente" : "Gote"}</span>
         {HAND_ORDER.map((type) => {
           const count = hand[type];
           if (count === 0) return null;
@@ -344,7 +344,7 @@ export default function ShogiApp() {
     const sample = { type: editorPiece, color, promoted: false };
     return (
       <div className="hand">
-        <span className="hand-label">{color === "black" ? "Black" : "White"}</span>
+        <span className="hand-label">{color === "sente" ? "Sente" : "Gote"}</span>
         {editorPiece !== "K" && (
           <button
             type="button"
@@ -421,13 +421,13 @@ export default function ShogiApp() {
   const outcomeText = (() => {
     switch (game.outcome.result) {
       case "checkmate":
-        return `Checkmate — ${game.outcome.winner === "black" ? "Black" : "White"} wins`;
+        return `Checkmate — ${game.outcome.winner === "sente" ? "Sente" : "Gote"} wins`;
       case "stalemate":
-        return `No legal moves — ${game.outcome.winner === "black" ? "Black" : "White"} wins`;
+        return `No legal moves — ${game.outcome.winner === "sente" ? "Sente" : "Gote"} wins`;
       case "sennichite":
         return "Sennichite (repetition draw)";
       case "perpetual-check":
-        return `Perpetual check — ${game.outcome.winner === "black" ? "Black" : "White"} wins`;
+        return `Perpetual check — ${game.outcome.winner === "sente" ? "Sente" : "Gote"} wins`;
       default:
         return "";
     }
@@ -441,14 +441,14 @@ export default function ShogiApp() {
 
       {inGame ? (
         <>
-          {renderHand(flipped ? "black" : "white")}
+          {renderHand(flipped ? "sente" : "gote")}
           {renderBoard(position.board)}
-          {renderHand(flipped ? "white" : "black")}
+          {renderHand(flipped ? "gote" : "sente")}
 
           <div className="status">
             <span>
               {game.outcome.result === "in-progress"
-                ? `${turn === "black" ? "Black" : "White"} to play${check ? " — check!" : ""}`
+                ? `${turn === "sente" ? "Sente" : "Gote"} to play${check ? " — check!" : ""}`
                 : outcomeText}
             </span>
             <span className="ply">ply {game.moveCount}</span>
@@ -511,17 +511,17 @@ export default function ShogiApp() {
           <div className="editor-color">
             <button
               type="button"
-              className={editorColor === "black" ? "selected" : ""}
-              onClick={() => setEditorColor("black")}
+              className={editorColor === "sente" ? "selected" : ""}
+              onClick={() => setEditorColor("sente")}
             >
-              Black
+              Sente
             </button>
             <button
               type="button"
-              className={editorColor === "white" ? "selected" : ""}
-              onClick={() => setEditorColor("white")}
+              className={editorColor === "gote" ? "selected" : ""}
+              onClick={() => setEditorColor("gote")}
             >
-              White
+              Gote
             </button>
           </div>
           <div className="editor-pieces">
@@ -544,16 +544,16 @@ export default function ShogiApp() {
               );
             })}
           </div>
-          {renderEditorHand("white")}
+          {renderEditorHand("gote")}
           {renderBoard(editorBoard, tapEditorSquare)}
-          {renderEditorHand("black")}
+          {renderEditorHand("sente")}
           {editorError && <p className="error">{editorError}</p>}
           <div className="controls">
             <button
               type="button"
               onClick={() => {
                 setEditorBoard(emptyBoard());
-                setEditorHands({ black: emptyHand(), white: emptyHand() });
+                setEditorHands({ sente: emptyHand(), gote: emptyHand() });
                 setEditorError("");
               }}
             >
