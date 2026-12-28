@@ -18,7 +18,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses the SHA-256 object format, which
+      # actions/checkout cannot fetch; clone it explicitly.
+      - name: Check out (SHA-256 repository)
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch --depth 1 origin main
+          git checkout FETCH_HEAD
       - uses: pnpm/action-setup@v4
         with:
           version: 12
