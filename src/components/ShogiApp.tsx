@@ -10,23 +10,30 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Game } from "@/lib/shogi/game";
 import { generateMoves } from "@/lib/shogi/moves";
 import {
+  cloneBoard,
   emptyBoard,
   emptyHand,
   handOf,
   initialPosition,
   isInCheck,
 } from "@/lib/shogi/position";
-import { HONSHOGI_COUNTS, kanjiOf, pieceImage } from "@/lib/shogi/pieces";
+import { kanjiOf, pieceImage } from "@/lib/shogi/pieces";
+import { canAddToHand, canPlaceOnBoard, editorUsed, pieceLimit } from "@/lib/shogi/editor";
 import { parseSfen, serializeSfen } from "@/lib/shogi/sfen";
 import { stateFromQuery, stateToQuery } from "@/lib/shogi/url";
 import type {
   Board,
   Color,
+  Hands,
   Move,
   PieceType,
   Position,
   Square,
 } from "@/lib/shogi/types";
+
+function cloneHands(hands: Hands): Hands {
+  return { black: { ...hands.black }, white: { ...hands.white } };
+}
 
 function sameSquare(a: Square, b: Square): boolean {
   return a.file === b.file && a.rank === b.rank;
@@ -81,6 +88,10 @@ export default function ShogiApp() {
   const [flipped, setFlipped] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editorBoard, setEditorBoard] = useState<Board>(() => cloneDefaultBoard());
+  const [editorHands, setEditorHands] = useState<Hands>(() => ({
+    black: emptyHand(),
+    white: emptyHand(),
+  }));
   const [editorColor, setEditorColor] = useState<Color>("black");
   const [editorPiece, setEditorPiece] = useState<PieceType>("P");
   const [editorError, setEditorError] = useState("");
@@ -194,7 +205,11 @@ export default function ShogiApp() {
       return;
     }
     setEditorError("");
-    gameRef.current = new Game({ board: editorBoard.map((row) => row.map((p) => (p ? { ...p } : null))), hands: { black: emptyHand(), white: emptyHand() }, turn: "black" });
+    gameRef.current = new Game({
+      board: editorBoard.map((row) => row.map((p) => (p ? { ...p } : null))),
+      hands: cloneHands(editorHands),
+      turn: "black",
+    });
     setEditing(false);
     setSelected(null);
     bump();
@@ -224,16 +239,47 @@ export default function ShogiApp() {
       setEditorBoard(next);
       return;
     }
-    const onBoard = editorBoard
-      .flat()
-      .filter((piece) => piece && piece.color === editorColor && piece.type === editorPiece).length;
-    if (onBoard >= HONSHOGI_COUNTS[editorPiece]) {
-      setEditorError(`At most ${HONSHOGI_COUNTS[editorPiece]} ${editorPiece} per side.`);
+    const error = canPlaceOnBoard(
+      editorBoard,
+      editorHands,
+      editorColor,
+      editorPiece,
+      square,
+    );
+    if (error) {
+      setEditorError(error);
       return;
     }
     const next = editorBoard.map((row) => [...row]);
     next[square.rank - 1][square.file - 1] = { type: editorPiece, color: editorColor, promoted: false };
     setEditorBoard(next);
+  };
+
+  const addEditorHand = (color: Color) => {
+    setEditorError("");
+    if (editorPiece === "K") {
+      setEditorError("Kings cannot be placed in hand.");
+      return;
+    }
+    const error = canAddToHand(editorBoard, editorHands, editorPiece);
+    if (error) {
+      setEditorError(error);
+      return;
+    }
+    const type = editorPiece as Exclude<PieceType, "K">;
+    const next = cloneHands(editorHands);
+    next[color][type] += 1;
+    setEditorHands(next);
+  };
+
+  const removeEditorHand = (color: Color, type: Exclude<PieceType, "K">) => {
+    if (editorHands[color][type] === 0) return;
+    setEditorError("");
+    setEditorHands({
+      black: { ...editorHands.black },
+      white: { ...editorHands.white },
+      [color]: { ...editorHands[color], [type]: editorHands[color][type] - 1 },
+    });
   };
 
   // Legal destinations for the current selection.
@@ -285,6 +331,44 @@ export default function ShogiApp() {
                 className="piece-image"
                 src={pieceImage(sample)}
                 alt={kanjiOf(sample)}
+              />
+              {count > 1 ? `×${count}` : ""}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderEditorHand = (color: Color) => {
+    const sample = { type: editorPiece, color, promoted: false };
+    return (
+      <div className="hand">
+        <span className="hand-label">{color === "black" ? "Black" : "White"}</span>
+        {editorPiece !== "K" && (
+          <button
+            type="button"
+            className="hand-piece selectable"
+            onClick={() => addEditorHand(color)}
+          >
+            +<img className="piece-image" src={pieceImage(sample)} alt={kanjiOf(sample)} />
+          </button>
+        )}
+        {HAND_ORDER.map((type) => {
+          const count = editorHands[color][type];
+          if (count === 0) return null;
+          const pieceSample = { type, color, promoted: false };
+          return (
+            <button
+              key={type}
+              type="button"
+              className="hand-piece"
+              onClick={() => removeEditorHand(color, type)}
+            >
+              <img
+                className="piece-image"
+                src={pieceImage(pieceSample)}
+                alt={kanjiOf(pieceSample)}
               />
               {count > 1 ? `×${count}` : ""}
             </button>
@@ -377,7 +461,8 @@ export default function ShogiApp() {
             <button
               type="button"
               onClick={() => {
-                setEditorBoard(cloneDefaultBoard());
+                setEditorBoard(cloneBoard(game.position.board));
+                setEditorHands(cloneHands(game.position.hands));
                 setEditorError("");
                 setEditing(true);
               }}
@@ -441,10 +526,7 @@ export default function ShogiApp() {
           </div>
           <div className="editor-pieces">
             {EDITOR_TYPES.map((type) => {
-              const onBoard = editorBoard
-                .flat()
-                .filter((piece) => piece && piece.color === editorColor && piece.type === type)
-                .length;
+              const used = editorUsed(editorBoard, editorHands, type);
               return (
                 <button
                   key={type}
@@ -457,21 +539,34 @@ export default function ShogiApp() {
                     src={pieceImage({ type, color: editorColor, promoted: false })}
                     alt={kanjiOf({ type, color: editorColor, promoted: false })}
                   />
-                  <span className="count">{onBoard}/{HONSHOGI_COUNTS[type]}</span>
+                  <span className="count">{used}/{pieceLimit(type)}</span>
                 </button>
               );
             })}
           </div>
+          {renderEditorHand("white")}
           {renderBoard(editorBoard, tapEditorSquare)}
+          {renderEditorHand("black")}
           {editorError && <p className="error">{editorError}</p>}
           <div className="controls">
-            <button type="button" onClick={() => setEditorBoard(emptyBoard())}>Clear</button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditorBoard(emptyBoard());
+                setEditorHands({ black: emptyHand(), white: emptyHand() });
+                setEditorError("");
+              }}
+            >
+              Clear
+            </button>
             <button type="button" onClick={startFromEditor}>Play from here</button>
             <button type="button" onClick={() => { setEditing(false); setEditorError(""); }}>Cancel</button>
           </div>
           <p className="hint">
-            Tap a piece type, then tap squares to place it. Tap a placed piece
-            of the same kind to remove it. Hands start empty.
+            Counts are shared across both sides and their hands (the full
+            honshogi set). Tap a piece type, then tap squares to place it or
+            the + button in a hand to add it; tap an identical placed piece or
+            a hand piece to remove one.
           </p>
         </>
       )}

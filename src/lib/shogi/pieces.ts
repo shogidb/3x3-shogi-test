@@ -177,7 +177,7 @@ export function pieceImage(piece: Piece): string {
   return `${base}${prefix}${name}.png`;
 }
 
-/** Check honshogi per-side piece counts, used by the initial position editor. */
+/** Honshogi per-side piece counts. */
 export const HONSHOGI_COUNTS: Record<PieceType, number> = {
   K: 1,
   R: 1,
@@ -187,6 +187,18 @@ export const HONSHOGI_COUNTS: Record<PieceType, number> = {
   N: 2,
   L: 2,
   P: 9,
+};
+
+/** Honshogi totals across both sides, used by the position editor. */
+export const HONSHOGI_TOTALS: Record<PieceType, number> = {
+  K: 2,
+  R: 2,
+  B: 2,
+  G: 4,
+  S: 4,
+  N: 4,
+  L: 4,
+  P: 18,
 };
 
 /** Equal-or-shorter than a given square (helper for tests). */
