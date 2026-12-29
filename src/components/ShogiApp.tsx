@@ -82,6 +82,10 @@ export default function ShogiApp() {
   const [editorPiece, setEditorPiece] = useState<PieceType | null>("P");
   const [editorPromoted, setEditorPromoted] = useState(false);
   const [editorMoving, setEditorMoving] = useState<Square | null>(null);
+  const [editorHandPick, setEditorHandPick] = useState<{
+    color: Color;
+    type: Exclude<PieceType, "K">;
+  } | null>(null);
   const [editorError, setEditorError] = useState("");
   const [sfenInput, setSfenInput] = useState("");
   const [sfenError, setSfenError] = useState("");
@@ -284,6 +288,35 @@ export default function ShogiApp() {
 
   const tapEditorSquare = (square: Square) => {
     setEditorError("");
+    // A hand piece has been picked up: place it on the board, returning any
+    // displaced piece to its own side's hand.
+    if (editorHandPick !== null) {
+      const target = editorBoard[square.rank - 1][square.file - 1];
+      if (target && target.type === "K") {
+        setEditorError("A king cannot be moved to hand.");
+        return;
+      }
+      const { color, type } = editorHandPick;
+      if (editorHands[color][type] === 0) {
+        setEditorHandPick(null);
+        return;
+      }
+      const nextBoard = editorBoard.map((row) => [...row]);
+      const nextHands = cloneHands(editorHands);
+      nextHands[color][type] -= 1;
+      if (target && target.type !== "K") {
+        nextHands[target.color][target.type] += 1;
+      }
+      nextBoard[square.rank - 1][square.file - 1] = {
+        type,
+        color,
+        promoted: false,
+      };
+      setEditorBoard(nextBoard);
+      setEditorHands(nextHands);
+      setEditorHandPick(null);
+      return;
+    }
     // With no piece type selected, tap a piece to pick it up and tap another
     // square to move (or swap) it.
     if (editorPiece === null) {
@@ -425,20 +458,38 @@ export default function ShogiApp() {
   };
 
   const renderEditorHand = (color: Color) => (
-    // Tapping the empty space on a hand stand adds the selected piece to
-    // that hand; tapping a piece image removes one.
-    <div className="hand editor-hand" onClick={() => addEditorHand(color)}>
+    // Tapping empty space adds the selected piece; tapping a hand piece picks
+    // it up to place on the board, or deletes one if tapped again.
+    <div
+      className="hand editor-hand"
+      onClick={() => {
+        setEditorHandPick(null);
+        addEditorHand(color);
+      }}
+    >
       {HAND_ORDER.flatMap((type) => {
         const count = editorHands[color][type];
         const pieceSample = { type, color, promoted: false };
+        const picked =
+          editorHandPick !== null &&
+          editorHandPick.color === color &&
+          editorHandPick.type === type;
         return Array.from({ length: count }, (_, index) => (
           <button
             key={`${type}-${index}`}
             type="button"
-            className="hand-piece"
+            className={`hand-piece${picked ? " selected" : ""}`}
             onClick={(event) => {
               event.stopPropagation();
-              removeEditorHand(color, type);
+              setEditorError("");
+              if (picked) {
+                removeEditorHand(color, type);
+                setEditorHandPick(null);
+                return;
+              }
+              setEditorHandPick({ color, type });
+              setEditorPiece(null);
+              setEditorMoving(null);
             }}
           >
             <img
@@ -642,6 +693,16 @@ export default function ShogiApp() {
             >
               Gote
             </button>
+            <button
+              type="button"
+              className={`editor-promote${editorPromoted ? " selected" : ""}`}
+              disabled={
+                editorPiece === null || !PROMOTABLE_EDITOR_TYPES.includes(editorPiece)
+              }
+              onClick={() => setEditorPromoted((p) => !p)}
+            >
+              Promote
+            </button>
           </div>
           <div className="editor-pieces">
             {EDITOR_TYPES.map((type) => {
@@ -662,6 +723,7 @@ export default function ShogiApp() {
                     setEditorPiece(type);
                     setEditorPromoted(false);
                     setEditorMoving(null);
+                    setEditorHandPick(null);
                   }}
                 >
                   <img
@@ -673,15 +735,6 @@ export default function ShogiApp() {
                 </button>
               );
             })}
-            {editorPiece !== null && PROMOTABLE_EDITOR_TYPES.includes(editorPiece) && (
-              <button
-                type="button"
-                className={`hand-piece editor-promote${editorPromoted ? " selected" : ""}`}
-                onClick={() => setEditorPromoted((p) => !p)}
-              >
-                成
-              </button>
-            )}
           </div>
           {renderEditorHand("gote")}
           {renderBoard(editorBoard, tapEditorSquare)}
