@@ -464,6 +464,24 @@ export default function ShogiApp() {
       className="hand editor-hand"
       onClick={() => {
         setEditorHandPick(null);
+        if (editorMoving !== null) {
+          const piece = editorBoard[editorMoving.rank - 1][editorMoving.file - 1];
+          if (piece) {
+            if (piece.type === "K") {
+              setEditorError("Kings cannot be placed in hand.");
+              return;
+            }
+            setEditorError("");
+            const nextBoard = editorBoard.map((row) => [...row]);
+            nextBoard[editorMoving.rank - 1][editorMoving.file - 1] = null;
+            const nextHands = cloneHands(editorHands);
+            nextHands[color][piece.type] += 1;
+            setEditorBoard(nextBoard);
+            setEditorHands(nextHands);
+            setEditorMoving(null);
+            return;
+          }
+        }
         addEditorHand(color);
       }}
     >
