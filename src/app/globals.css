@@ -110,6 +110,8 @@ body {
   gap: 0;
   flex-wrap: nowrap;
   overflow: hidden;
+  width: var(--board-size, 100%);
+  margin: 0 auto;
   min-height: calc(var(--piece-size) + 0.2rem);
   padding: 0.1rem 0.25rem;
   background: #efe4c8;
