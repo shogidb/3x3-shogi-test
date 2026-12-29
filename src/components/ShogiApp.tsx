@@ -44,7 +44,8 @@ type Selection =
   | null;
 
 const HAND_ORDER: Array<Exclude<PieceType, "K">> = ["R", "B", "G", "S", "N", "L", "P"];
-const EDITOR_TYPES: PieceType[] = ["K", "R", "B", "G", "S", "N", "L", "P"];
+const EDITOR_TYPES: Array<Exclude<PieceType, "K">> = ["R", "B", "G", "S", "N", "L", "P"];
+const PROMOTABLE_EDITOR_TYPES: ReadonlyArray<PieceType> = ["R", "B", "S", "N", "L", "P"];
 
 function hasKings(position: Position): boolean {
   const count = (color: Color) =>
@@ -78,7 +79,9 @@ export default function ShogiApp() {
     gote: emptyHand(),
   }));
   const [editorColor, setEditorColor] = useState<Color>("sente");
-  const [editorPiece, setEditorPiece] = useState<PieceType>("P");
+  const [editorPiece, setEditorPiece] = useState<PieceType | null>("P");
+  const [editorPromoted, setEditorPromoted] = useState(false);
+  const [editorMoving, setEditorMoving] = useState<Square | null>(null);
   const [editorError, setEditorError] = useState("");
   const [sfenInput, setSfenInput] = useState("");
   const [sfenError, setSfenError] = useState("");
@@ -280,9 +283,37 @@ export default function ShogiApp() {
   };
 
   const tapEditorSquare = (square: Square) => {
-    const existing = editorBoard[square.rank - 1][square.file - 1];
     setEditorError("");
-    if (existing && existing.type === editorPiece && existing.color === editorColor) {
+    // With no piece type selected, tap a piece to pick it up and tap another
+    // square to move (or swap) it.
+    if (editorPiece === null) {
+      if (editorMoving === null) {
+        if (editorBoard[square.rank - 1][square.file - 1]) {
+          setEditorMoving(square);
+        }
+        return;
+      }
+      if (sameSquare(editorMoving, square)) {
+        setEditorMoving(null);
+        return;
+      }
+      const next = editorBoard.map((row) => [...row]);
+      const moving = next[editorMoving.rank - 1][editorMoving.file - 1];
+      const target = next[square.rank - 1][square.file - 1];
+      next[square.rank - 1][square.file - 1] = moving;
+      next[editorMoving.rank - 1][editorMoving.file - 1] = target;
+      setEditorBoard(next);
+      setEditorMoving(null);
+      return;
+    }
+
+    const existing = editorBoard[square.rank - 1][square.file - 1];
+    if (
+      existing &&
+      existing.type === editorPiece &&
+      existing.color === editorColor &&
+      existing.promoted === editorPromoted
+    ) {
       const next = editorBoard.map((row) => row.map((p) => (p === existing ? null : p)));
       setEditorBoard(next);
       return;
@@ -299,12 +330,21 @@ export default function ShogiApp() {
       return;
     }
     const next = editorBoard.map((row) => [...row]);
-    next[square.rank - 1][square.file - 1] = { type: editorPiece, color: editorColor, promoted: false };
+    next[square.rank - 1][square.file - 1] = {
+      type: editorPiece,
+      color: editorColor,
+      promoted: editorPromoted,
+    };
     setEditorBoard(next);
   };
 
   const addEditorHand = (color: Color) => {
     setEditorError("");
+    if (editorPiece === null) return;
+    if (editorPromoted) {
+      setEditorError("Promoted pieces cannot be placed in hand.");
+      return;
+    }
     if (editorPiece === "K") {
       setEditorError("Kings cannot be placed in hand.");
       return;
@@ -423,9 +463,12 @@ export default function ShogiApp() {
             const piece = board[rankIndex][fileIndex];
             const isDestination = destinations.has(`${file}-${rank}`);
             const isSelectedSquare =
-              selected?.kind === "board" &&
-              selected.square.file === file &&
-              selected.square.rank === rank;
+              (selected?.kind === "board" &&
+                selected.square.file === file &&
+                selected.square.rank === rank) ||
+              (editorMoving !== null &&
+                editorMoving.file === file &&
+                editorMoving.rank === rank);
             return (
               <button
                 key={file}
@@ -603,22 +646,42 @@ export default function ShogiApp() {
           <div className="editor-pieces">
             {EDITOR_TYPES.map((type) => {
               const used = editorUsed(editorBoard, editorHands, type);
+              const promoted = editorPromoted && PROMOTABLE_EDITOR_TYPES.includes(type);
+              const sample = { type, color: editorColor, promoted };
               return (
                 <button
                   key={type}
                   type="button"
                   className={`hand-piece${editorPiece === type ? " selected" : ""}`}
-                  onClick={() => setEditorPiece(type)}
+                  onClick={() => {
+                    if (editorPiece === type && !editorPromoted) {
+                      setEditorPiece(null);
+                      setEditorMoving(null);
+                      return;
+                    }
+                    setEditorPiece(type);
+                    setEditorPromoted(false);
+                    setEditorMoving(null);
+                  }}
                 >
                   <img
                     className="piece-image"
-                    src={pieceImage({ type, color: editorColor, promoted: false })}
-                    alt={kanjiOf({ type, color: editorColor, promoted: false })}
+                    src={pieceImage(sample)}
+                    alt={kanjiOf(sample)}
                   />
                   <span className="count">{used}/{pieceLimit(type)}</span>
                 </button>
               );
             })}
+            {editorPiece !== null && PROMOTABLE_EDITOR_TYPES.includes(editorPiece) && (
+              <button
+                type="button"
+                className={`hand-piece editor-promote${editorPromoted ? " selected" : ""}`}
+                onClick={() => setEditorPromoted((p) => !p)}
+              >
+                成
+              </button>
+            )}
           </div>
           {renderEditorHand("gote")}
           {renderBoard(editorBoard, tapEditorSquare)}
@@ -628,7 +691,16 @@ export default function ShogiApp() {
             <button
               type="button"
               onClick={() => {
-                setEditorBoard(emptyBoard());
+                // Keep the two kings so the position stays valid.
+                const board = emptyBoard();
+                for (const row of editorBoard) {
+                  for (const piece of row) {
+                    if (piece && piece.type === "K") {
+                      board[piece.color === "sente" ? 2 : 0][piece.color === "sente" ? 2 : 0] = { ...piece };
+                    }
+                  }
+                }
+                setEditorBoard(board);
                 setEditorHands({ sente: emptyHand(), gote: emptyHand() });
                 setEditorError("");
               }}
