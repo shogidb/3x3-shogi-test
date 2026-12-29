@@ -2,10 +2,10 @@
  * SFEN (USI) parse and serialize for 3x3 positions.
  *
  * Board field: ranks 1..3 top to bottom, files 3..1 left to right
- * (file 1 is the rightmost). Uppercase letters are sente (sente) pieces,
- * lowercase gote (gote). `+` marks promoted pieces. Hands list pieces in
- * the canonical RBGSNLP order, sente first then gote. The move counter is
- * the ply count starting at 1.
+ * (file 1 is the rightmost). Uppercase letters are sente pieces, lowercase
+ * gote. `+` marks promoted pieces. Hands list pieces in the canonical
+ * RBGSNLP order, sente first then gote. The trailing ply count may be
+ * omitted, in which case it defaults to 1.
  */
 
 import {
@@ -71,8 +71,8 @@ export interface ParsedSfen {
 
 export function parseSfen(sfen: string): ParsedSfen {
   const parts = sfen.trim().split(/\s+/);
-  if (parts.length !== 4) {
-    throw new Error(`invalid SFEN (expected 4 fields): ${sfen}`);
+  if (parts.length !== 3 && parts.length !== 4) {
+    throw new Error(`invalid SFEN (expected 3 or 4 fields): ${sfen}`);
   }
   const [boardField, turnField, handField, countField] = parts;
 
@@ -135,7 +135,7 @@ export function parseSfen(sfen: string): ParsedSfen {
     count = 1;
   }
 
-  const moveCount = Number(countField);
+  const moveCount = countField === undefined ? 1 : Number(countField);
   if (!Number.isInteger(moveCount) || moveCount < 0) {
     throw new Error(`invalid SFEN move count: ${countField}`);
   }

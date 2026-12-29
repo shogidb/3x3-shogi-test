@@ -471,17 +471,40 @@ export default function ShogiApp() {
             </button>
           </div>
 
-          {promotion && (
-            <div className="dialog-backdrop">
-              <div className="dialog">
-                <p>Promote?</p>
-                <div className="dialog-actions">
-                  <button type="button" onClick={() => playMove(promotion[1])}>Promote</button>
-                  <button type="button" onClick={() => playMove(promotion[0])}>Do not</button>
+          {promotion && (() => {
+            const from = promotion[0].kind === "move" ? promotion[0].from : null;
+            const source = from
+              ? position.board[from.rank - 1][from.file - 1]
+              : null;
+            const promoted = source ? { ...source, promoted: true } : null;
+            return (
+              <div className="dialog-backdrop">
+                <div className="dialog">
+                  <p>Promote?</p>
+                  <div className="dialog-actions">
+                    {promoted && (
+                      <button type="button" onClick={() => playMove(promotion[1])}>
+                        <img
+                          className="piece-image"
+                          src={pieceImage(promoted)}
+                          alt="Promote"
+                        />
+                      </button>
+                    )}
+                    {source && (
+                      <button type="button" onClick={() => playMove(promotion[0])}>
+                        <img
+                          className="piece-image"
+                          src={pieceImage(source)}
+                          alt="Do not promote"
+                        />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <details className="share">
             <summary>Share / load SFEN</summary>

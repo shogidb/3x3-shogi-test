@@ -51,6 +51,13 @@ describe("sfen", () => {
     expect(parsed.moveCount).toBe(1);
   });
 
+  it("accepts SFEN without the trailing ply count and assumes 1", () => {
+    const parsed = parseSfen("2k/3/K2 b SPsp");
+    expect(parsed.position).toEqual(initialPosition());
+    expect(parsed.moveCount).toBe(1);
+    expect(parseSfen("2k/3/K2 b -").moveCount).toBe(1);
+  });
+
   it("roundtrips parse(serialize(x)) as identity over random playouts", () => {
     const property = fc.property(
       fc.integer({ min: 1, max: 100000 }),
