@@ -554,7 +554,7 @@ export default function ShogiApp() {
           <details
             className="menu"
             ref={menuRef}
-            onToggle={(event) => setMenuTick((t) => t + (event.currentTarget.open ? 1 : -1))}
+            onToggle={() => setMenuTick((t) => t + 1)}
           >
             <summary>Menu</summary>
             <div className="menu-body">
@@ -640,7 +640,7 @@ export default function ShogiApp() {
           <details
             className="menu"
             ref={menuRef}
-            onToggle={(event) => setMenuTick((t) => t + (event.currentTarget.open ? 1 : -1))}
+            onToggle={() => setMenuTick((t) => t + 1)}
           >
             <summary>Menu</summary>
             <div className="menu-body">
