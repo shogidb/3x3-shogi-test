@@ -294,6 +294,25 @@ body {
   background: #e8d9b0;
 }
 
+.editor-actions {
+  display: flex;
+  gap: 0.25rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.editor-actions button {
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.6rem;
+  min-height: 2rem;
+  background: #fff8e8;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
 .editor-color {
   display: flex;
   gap: 0.5rem;

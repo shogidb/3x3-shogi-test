@@ -648,39 +648,20 @@ export default function ShogiApp() {
           {renderBoard(editorBoard, tapEditorSquare)}
           {renderEditorHand("sente")}
           {editorError && <p className="error">{editorError}</p>}
-          <details
-            className="menu"
-            ref={menuRef}
-            onToggle={() => setMenuTick((t) => t + 1)}
-          >
-            <summary aria-label="Menu">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 6h18M3 12h18M3 18h18" />
-              </svg>
-            </summary>
-            <div className="menu-body">
-              <div className="controls">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditorBoard(emptyBoard());
-                    setEditorHands({ sente: emptyHand(), gote: emptyHand() });
-                    setEditorError("");
-                  }}
-                >
-                  Clear
-                </button>
-                <button type="button" onClick={startFromEditor}>Play from here</button>
-                <button type="button" onClick={() => { setEditing(false); setEditorError(""); }}>Cancel</button>
-              </div>
-              <p className="hint">
-                Counts are shared across both sides and their hands (the full
-                honshogi set). Tap a piece type, then tap squares to place it
-                or the + button in a hand to add it; tap an identical placed
-                piece or a hand piece to remove one.
-              </p>
-            </div>
-          </details>
+          <div className="editor-actions">
+            <button
+              type="button"
+              onClick={() => {
+                setEditorBoard(emptyBoard());
+                setEditorHands({ sente: emptyHand(), gote: emptyHand() });
+                setEditorError("");
+              }}
+            >
+              Clear
+            </button>
+            <button type="button" onClick={startFromEditor}>Play from here</button>
+            <button type="button" onClick={() => { setEditing(false); setEditorError(""); }}>Cancel</button>
+          </div>
         </>
       )}
     </main>
