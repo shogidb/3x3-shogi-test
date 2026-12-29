@@ -98,6 +98,40 @@ export default function ShogiApp() {
   const [sfenInput, setSfenInput] = useState("");
   const [sfenError, setSfenError] = useState("");
   const boardRef = useRef<HTMLDivElement>(null);
+  const appRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const [menuTick, setMenuTick] = useState(0);
+
+  // Recompute the board size from the remaining viewport height whenever
+  // the menu (or any other chrome) changes size, so expanding the menu
+  // shrinks the board and hand stands instead of causing scrolling.
+  useEffect(() => {
+    const app = appRef.current;
+    if (!app) return;
+    const update = () => {
+      const styles = getComputedStyle(app);
+      const padV = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+      const padH = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+      const gap = parseFloat(styles.rowGap) || 0;
+      let chrome = 0;
+      for (const selector of [".status", ".menu", ".error"]) {
+        chrome += app.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+      }
+      // Two hand stands are roughly one board width tall in total.
+      const available = (app.clientHeight - padV - chrome - gap * 3 - 8) / 1.7;
+      const size = Math.max(120, Math.min(app.clientWidth - padH, available));
+      app.style.setProperty("--board-size", `${size}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(app);
+    if (menuRef.current) observer.observe(menuRef.current);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [editing, menuTick]);
 
   // Match hand piece images to the actual rendered board piece size.
   useEffect(() => {
@@ -458,6 +492,7 @@ export default function ShogiApp() {
 
   return (
     <main
+      ref={appRef}
       className="app"
       onClick={(event) => {
         // Tapping outside the board cells and hand pieces clears selection.
@@ -516,18 +551,11 @@ export default function ShogiApp() {
             );
           })()}
 
-          <div className="sfen-bar">
-            <input
-              type="text"
-              value={sfenInput}
-              placeholder="Paste SFEN here"
-              onChange={(event) => setSfenInput(event.target.value)}
-            />
-            <button type="button" onClick={loadSfen}>Load SFEN</button>
-          </div>
-          {sfenError && <p className="error">{sfenError}</p>}
-
-          <details className="menu">
+          <details
+            className="menu"
+            ref={menuRef}
+            onToggle={(event) => setMenuTick((t) => t + (event.currentTarget.open ? 1 : -1))}
+          >
             <summary>Menu</summary>
             <div className="menu-body">
               <div className="controls">
@@ -547,6 +575,16 @@ export default function ShogiApp() {
                 </button>
               </div>
               <p className="sfen-current">{sfenNow}</p>
+              <div className="sfen-row">
+                <input
+                  type="text"
+                  value={sfenInput}
+                  placeholder="Paste SFEN here"
+                  onChange={(event) => setSfenInput(event.target.value)}
+                />
+                <button type="button" onClick={loadSfen}>Load SFEN</button>
+              </div>
+              {sfenError && <p className="error">{sfenError}</p>}
               {game.moveCount > 0 && (
                 <ol className="kifu">
                   {game.moveRecords().map((record, index) => (
@@ -599,7 +637,11 @@ export default function ShogiApp() {
           {renderBoard(editorBoard, tapEditorSquare)}
           {renderEditorHand("sente")}
           {editorError && <p className="error">{editorError}</p>}
-          <details className="menu">
+          <details
+            className="menu"
+            ref={menuRef}
+            onToggle={(event) => setMenuTick((t) => t + (event.currentTarget.open ? 1 : -1))}
+          >
             <summary>Menu</summary>
             <div className="menu-body">
               <div className="controls">

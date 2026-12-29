@@ -44,7 +44,7 @@ body {
   flex-direction: column;
   /* Fit by width and height so the whole board plus both hand stands and
      the status line stay inside the viewport without vertical scrolling. */
-  width: min(100%, calc((100dvh - 7.5rem) / 1.7));
+  width: var(--board-size, 100%);
   margin: 0 auto;
   background: var(--board-bg);
   border: 2px solid var(--line);
@@ -198,25 +198,17 @@ body {
   content: " ×";
 }
 
-/* Expand the menu as a bottom popover so no control is ever clipped by the
-   app's fixed-height, no-scroll layout. Its contents scroll internally. */
-.menu[open] .menu-body {
-  position: fixed;
-  bottom: 0.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(calc(100% - 1.5rem), 30rem);
-  max-height: 70dvh;
-  overflow-y: auto;
+.menu-body {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.6rem;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  max-height: 45dvh;
+  overflow-y: auto;
+  padding: 0.4rem;
   background: #f5efe0;
   border: 1px solid var(--line);
   border-radius: 6px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-  z-index: 20;
 }
 
 .controls {
@@ -309,14 +301,12 @@ body {
   border-radius: 4px;
 }
 
-.sfen-bar,
 .sfen-row {
   display: flex;
   gap: 0.25rem;
   align-items: center;
 }
 
-.sfen-bar input,
 .sfen-row input {
   flex: 1;
   min-width: 0;
@@ -327,7 +317,6 @@ body {
   min-height: 2rem;
 }
 
-.sfen-bar button,
 .sfen-row button {
   font-family: inherit;
   font-size: 0.85rem;
