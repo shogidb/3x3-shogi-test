@@ -15,7 +15,6 @@ import {
   emptyHand,
   handOf,
   initialPosition,
-  isInCheck,
 } from "@/lib/shogi/position";
 import { kanjiOf, pieceImage } from "@/lib/shogi/pieces";
 import { canAddToHand, canPlaceOnBoard, editorUsed, pieceLimit } from "@/lib/shogi/editor";
@@ -361,7 +360,6 @@ export default function ShogiApp() {
     }
   }
 
-  const check = isInCheck(position, turn);
   const inGame = !editing;
   // Standard shogi/SFEN orientation: file 1 is rightmost from Sente's side,
   // so the left-to-right display order is file 3, 2, 1 (and reversed when
@@ -473,21 +471,6 @@ export default function ShogiApp() {
     </div>
   );
 
-  const outcomeText = (() => {
-    switch (game.outcome.result) {
-      case "checkmate":
-        return `Checkmate — ${game.outcome.winner === "sente" ? "Sente" : "Gote"} wins`;
-      case "stalemate":
-        return `No legal moves — ${game.outcome.winner === "sente" ? "Sente" : "Gote"} wins`;
-      case "sennichite":
-        return "Sennichite (repetition draw)";
-      case "perpetual-check":
-        return `Perpetual check — ${game.outcome.winner === "sente" ? "Sente" : "Gote"} wins`;
-      default:
-        return "";
-    }
-  })();
-
   const sfenNow = serializeSfen(position, game.moveCount);
 
   return (
@@ -506,16 +489,6 @@ export default function ShogiApp() {
           {renderHand(flipped ? "sente" : "gote")}
           {renderBoard(position.board)}
           {renderHand(flipped ? "gote" : "sente")}
-
-          {(check || game.outcome.result !== "in-progress") && (
-            <div className="status">
-              <span>
-                {game.outcome.result !== "in-progress"
-                  ? outcomeText
-                  : "Check!"}
-              </span>
-            </div>
-          )}
 
           {promotion && (() => {
             const from = promotion[0].kind === "move" ? promotion[0].from : null;
