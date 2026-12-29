@@ -507,14 +507,15 @@ export default function ShogiApp() {
           {renderBoard(position.board)}
           {renderHand(flipped ? "gote" : "sente")}
 
-          <div className="status">
-            <span>
-              {game.outcome.result === "in-progress"
-                ? `${turn === "sente" ? "Sente" : "Gote"} to play${check ? " — check!" : ""}`
-                : outcomeText}
-            </span>
-            <span className="ply">ply {game.moveCount}</span>
-          </div>
+          {(check || game.outcome.result !== "in-progress") && (
+            <div className="status">
+              <span>
+                {game.outcome.result !== "in-progress"
+                  ? outcomeText
+                  : "Check!"}
+              </span>
+            </div>
+          )}
 
           {promotion && (() => {
             const from = promotion[0].kind === "move" ? promotion[0].from : null;
@@ -556,7 +557,7 @@ export default function ShogiApp() {
             ref={menuRef}
             onToggle={() => setMenuTick((t) => t + 1)}
           >
-            <summary>Menu</summary>
+            <summary aria-label="Menu">☰</summary>
             <div className="menu-body">
               <div className="controls">
                 <button type="button" onClick={undo}>Undo</button>
@@ -642,7 +643,7 @@ export default function ShogiApp() {
             ref={menuRef}
             onToggle={() => setMenuTick((t) => t + 1)}
           >
-            <summary>Menu</summary>
+            <summary aria-label="Menu">☰</summary>
             <div className="menu-body">
               <div className="controls">
                 <button
