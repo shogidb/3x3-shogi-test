@@ -198,13 +198,25 @@ body {
   content: " ×";
 }
 
-.menu-body {
+/* Expand the menu as a bottom popover so no control is ever clipped by the
+   app's fixed-height, no-scroll layout. Its contents scroll internally. */
+.menu[open] .menu-body {
+  position: fixed;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 1.5rem), 30rem);
+  max-height: 70dvh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  margin-top: 0.35rem;
-  max-height: 48dvh;
-  overflow-y: auto;
+  padding: 0.6rem;
+  background: #f5efe0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  z-index: 20;
 }
 
 .controls {
