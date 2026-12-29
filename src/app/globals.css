@@ -225,13 +225,14 @@ body {
 .menu {
   font-size: 0.95rem;
   min-height: 0;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
 }
 
 .menu[open] {
-  flex: 1 0 100%;
+  flex: 0 0 auto;
   max-width: none;
 }
 

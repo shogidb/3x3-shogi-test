@@ -84,7 +84,7 @@ export default function ShogiApp() {
 
   const [selected, setSelected] = useState<Selection>(null);
   const [promotion, setPromotion] = useState<[Move, Move] | null>(null);
-  const [flipped, setFlipped] = useState(false);
+  const [mirrored, setMirrored] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editorBoard, setEditorBoard] = useState<Board>(() => cloneDefaultBoard());
   const [editorHands, setEditorHands] = useState<Hands>(() => ({
@@ -118,7 +118,16 @@ export default function ShogiApp() {
         if (child.classList.contains("board") || child.classList.contains("hand")) {
           continue;
         }
-        chrome += child.getBoundingClientRect().height;
+        // A <details> menu may be flex-clipped; measure its full content
+        // height so the board shrinks enough to keep every control visible.
+        const body = child.querySelector<HTMLElement>(":scope > .menu-body");
+        if (body && child instanceof HTMLDetailsElement && child.open) {
+          const summary = child.querySelector("summary");
+          const capped = Math.min(body.scrollHeight, app.clientHeight * 0.45);
+          chrome += (summary?.getBoundingClientRect().height ?? 0) + capped + 8;
+        } else {
+          chrome += child.getBoundingClientRect().height;
+        }
       }
       const gaps = Math.max(0, children.length - 1) * gap;
       // Two hand stands together are roughly 0.6 board widths tall.
@@ -366,11 +375,11 @@ export default function ShogiApp() {
   }
 
   const inGame = !editing;
-  // Standard shogi/SFEN orientation: file 1 is rightmost from Sente's side,
-  // so the left-to-right display order is file 3, 2, 1 (and reversed when
-  // the board is flipped to Gote's side).
-  const viewRows = flipped ? [2, 1, 0] : [0, 1, 2];
-  const viewCols = flipped ? [0, 1, 2] : [2, 1, 0];
+  // Standard shogi/SFEN orientation: file 1 is rightmost from Sente's side.
+  // The mirror button reverses columns only (left-right flip), keeping ranks
+  // and hand stands in place.
+  const viewRows = [0, 1, 2];
+  const viewCols = mirrored ? [0, 1, 2] : [2, 1, 0];
 
   const renderHand = (color: Color) => {
     const hand = handOf(position, color);
@@ -491,9 +500,9 @@ export default function ShogiApp() {
     >
       {inGame ? (
         <>
-          {renderHand(flipped ? "sente" : "gote")}
+          {renderHand("gote")}
           {renderBoard(position.board)}
-          {renderHand(flipped ? "gote" : "sente")}
+          {renderHand("sente")}
 
           <div className="bottom-bar">
             <div className="icon-group">
@@ -513,27 +522,13 @@ export default function ShogiApp() {
               <button
                 type="button"
                 className="icon-button"
-                aria-label="Flip board"
-                title="Flip board"
-                onClick={() => setFlipped((f) => !f)}
+                aria-label="Mirror board horizontally"
+                title="Mirror board horizontally"
+                onClick={() => setMirrored((m) => !m)}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 9a8 8 0 0 1 14-3" />
-                  <path d="M18 2v4h-4" />
-                  <path d="M20 15a8 8 0 0 1-14 3" />
-                  <path d="M6 22v-4h4" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Reset"
-                title="Reset"
-                onClick={reset}
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M20 12a8 8 0 1 1-2.3-5.7" />
-                  <path d="M20 4v4h-4" />
+                  <path d="M3 8h18M17 4l4 4-4 4" />
+                  <path d="M21 16H3M7 12l-4 4 4 4" />
                 </svg>
               </button>
               <button
