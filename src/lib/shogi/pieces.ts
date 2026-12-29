@@ -71,9 +71,11 @@ export function movementOf(piece: Piece): Movement {
   if (piece.promoted) {
     switch (piece.type) {
       case "R":
-        return { steps: [...ORTHOGONAL.map(flip), ...DIAGONAL.map(flip)], slides: ORTHOGONAL.map(flip) };
+        // Diagonal steps plus orthogonal slides (no overlap / duplicates).
+        return { steps: DIAGONAL.map(flip), slides: ORTHOGONAL.map(flip) };
       case "B":
-        return { steps: [...DIAGONAL.map(flip), ...ORTHOGONAL.map(flip)], slides: DIAGONAL.map(flip) };
+        // Orthogonal steps plus diagonal slides (no overlap / duplicates).
+        return { steps: ORTHOGONAL.map(flip), slides: DIAGONAL.map(flip) };
       case "S":
       case "N":
       case "L":
