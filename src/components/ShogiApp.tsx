@@ -146,6 +146,14 @@ export default function ShogiApp() {
       setSelected(null);
       return;
     }
+    // Tapping the selected piece on its own square deselects it.
+    if (
+      selected?.kind === "board" &&
+      sameSquare(selected.square, square)
+    ) {
+      setSelected(null);
+      return;
+    }
     // Destination of the current selection?
     if (selected) {
       const candidates: Move[] = [];
@@ -449,7 +457,15 @@ export default function ShogiApp() {
   const sfenNow = serializeSfen(position, game.moveCount);
 
   return (
-    <main className="app">
+    <main
+      className="app"
+      onClick={(event) => {
+        // Tapping outside the board cells and hand pieces clears selection.
+        const target = event.target as HTMLElement;
+        if (target.closest(".cell, .hand-piece, .menu, .dialog")) return;
+        setSelected(null);
+      }}
+    >
       {inGame ? (
         <>
           {renderHand(flipped ? "sente" : "gote")}
