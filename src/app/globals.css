@@ -16,36 +16,35 @@
 
 html,
 body {
+  height: 100%;
   margin: 0;
   padding: 0;
+  overflow: hidden;
   background: #f5efe0;
   font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
   color: #222;
 }
 
 .app {
-  /* Board cell size: one third of the app's content width. Hand pieces
-     share this size so board and hand pieces match. */
-  --piece-size: calc((min(100vw, 30rem) - 1.6rem) / 3);
+  /* Updated by ResizeObserver to the rendered board piece size. */
+  --piece-size: 3rem;
+  height: 100dvh;
   max-width: 30rem;
   margin: 0 auto;
-  padding: 0.75rem;
+  padding: 0.5rem 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  min-height: 100dvh;
-}
-
-h1 {
-  font-size: 1.25rem;
-  margin: 0;
-  text-align: center;
+  gap: 0.35rem;
+  overflow: hidden;
 }
 
 .board {
   display: flex;
   flex-direction: column;
-  width: 100%;
+  /* Fit by width and height so the whole board plus both hand stands and
+     the status line stay inside the viewport without vertical scrolling. */
+  width: min(100%, calc((100dvh - 5.5rem) / 1.7));
+  margin: 0 auto;
   background: var(--board-bg);
   border: 2px solid var(--line);
   border-radius: 4px;
@@ -106,24 +105,27 @@ h1 {
 .hand {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-  min-height: calc(var(--piece-size) + 0.4rem);
-  padding: 0.2rem 0.4rem;
+  justify-content: center;
+  gap: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  min-height: calc(var(--piece-size) + 0.2rem);
+  padding: 0.1rem 0.25rem;
   background: #efe4c8;
   border: 1px solid var(--line);
   border-radius: 4px;
 }
 
-.hand-label {
-  font-size: 0.85rem;
-  opacity: 0.7;
+/* Overlap slightly instead of scrolling when many pieces are in hand. */
+.hand-piece + .hand-piece {
+  margin-left: -0.35rem;
 }
 
 .hand-piece {
+  flex: 0 0 auto;
   font-family: inherit;
   font-size: 1.4rem;
-  padding: 0.1rem;
+  padding: 0;
   background: transparent;
   border: 0;
   border-radius: 4px;
@@ -162,6 +164,46 @@ h1 {
 .ply {
   opacity: 0.6;
   font-size: 0.85rem;
+}
+
+/* Collapsible menu for controls, sharing, and the move list. */
+.menu {
+  font-size: 0.95rem;
+  min-height: 0;
+}
+
+.menu > summary {
+  cursor: pointer;
+  padding: 0.4rem 0.6rem;
+  min-height: 2.2rem;
+  background: #efe4c8;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 1rem;
+  list-style: none;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu > summary::after {
+  content: " ☰";
+  float: right;
+}
+
+.menu[open] > summary::after {
+  content: " ×";
+}
+
+.menu-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  max-height: 48dvh;
+  overflow-y: auto;
 }
 
 .controls {

@@ -450,8 +450,6 @@ export default function ShogiApp() {
 
   return (
     <main className="app">
-      <h1>3x3 Shogi</h1>
-
       {inGame ? (
         <>
           {renderHand(flipped ? "sente" : "gote")}
@@ -465,23 +463,6 @@ export default function ShogiApp() {
                 : outcomeText}
             </span>
             <span className="ply">ply {game.moveCount}</span>
-          </div>
-
-          <div className="controls">
-            <button type="button" onClick={undo}>Undo</button>
-            <button type="button" onClick={() => setFlipped((f) => !f)}>Flip</button>
-            <button type="button" onClick={reset}>Reset</button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditorBoard(cloneBoard(game.position.board));
-                setEditorHands(cloneHands(game.position.hands));
-                setEditorError("");
-                setEditing(true);
-              }}
-            >
-              Edit position
-            </button>
           </div>
 
           {promotion && (() => {
@@ -519,28 +500,45 @@ export default function ShogiApp() {
             );
           })()}
 
-          <details className="share">
-            <summary>Share / load SFEN</summary>
-            <p className="sfen-current">{sfenNow}</p>
-            <div className="sfen-row">
-              <input
-                type="text"
-                value={sfenInput}
-                placeholder="Paste SFEN here"
-                onChange={(event) => setSfenInput(event.target.value)}
-              />
-              <button type="button" onClick={loadSfen}>Load</button>
+          <details className="menu">
+            <summary>Menu</summary>
+            <div className="menu-body">
+              <div className="controls">
+                <button type="button" onClick={undo}>Undo</button>
+                <button type="button" onClick={() => setFlipped((f) => !f)}>Flip</button>
+                <button type="button" onClick={reset}>Reset</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorBoard(cloneBoard(game.position.board));
+                    setEditorHands(cloneHands(game.position.hands));
+                    setEditorError("");
+                    setEditing(true);
+                  }}
+                >
+                  Edit position
+                </button>
+              </div>
+              <p className="sfen-current">{sfenNow}</p>
+              <div className="sfen-row">
+                <input
+                  type="text"
+                  value={sfenInput}
+                  placeholder="Paste SFEN here"
+                  onChange={(event) => setSfenInput(event.target.value)}
+                />
+                <button type="button" onClick={loadSfen}>Load</button>
+              </div>
+              {sfenError && <p className="error">{sfenError}</p>}
+              {game.moveCount > 0 && (
+                <ol className="kifu">
+                  {game.moveRecords().map((record, index) => (
+                    <li key={index}>{record}</li>
+                  ))}
+                </ol>
+              )}
             </div>
-            {sfenError && <p className="error">{sfenError}</p>}
           </details>
-
-          {game.moveCount > 0 && (
-            <ol className="kifu">
-              {game.moveRecords().map((record, index) => (
-                <li key={index}>{record}</li>
-              ))}
-            </ol>
-          )}
         </>
       ) : (
         <>
@@ -584,26 +582,31 @@ export default function ShogiApp() {
           {renderBoard(editorBoard, tapEditorSquare)}
           {renderEditorHand("sente")}
           {editorError && <p className="error">{editorError}</p>}
-          <div className="controls">
-            <button
-              type="button"
-              onClick={() => {
-                setEditorBoard(emptyBoard());
-                setEditorHands({ sente: emptyHand(), gote: emptyHand() });
-                setEditorError("");
-              }}
-            >
-              Clear
-            </button>
-            <button type="button" onClick={startFromEditor}>Play from here</button>
-            <button type="button" onClick={() => { setEditing(false); setEditorError(""); }}>Cancel</button>
-          </div>
-          <p className="hint">
-            Counts are shared across both sides and their hands (the full
-            honshogi set). Tap a piece type, then tap squares to place it or
-            the + button in a hand to add it; tap an identical placed piece or
-            a hand piece to remove one.
-          </p>
+          <details className="menu">
+            <summary>Menu</summary>
+            <div className="menu-body">
+              <div className="controls">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditorBoard(emptyBoard());
+                    setEditorHands({ sente: emptyHand(), gote: emptyHand() });
+                    setEditorError("");
+                  }}
+                >
+                  Clear
+                </button>
+                <button type="button" onClick={startFromEditor}>Play from here</button>
+                <button type="button" onClick={() => { setEditing(false); setEditorError(""); }}>Cancel</button>
+              </div>
+              <p className="hint">
+                Counts are shared across both sides and their hands (the full
+                honshogi set). Tap a piece type, then tap squares to place it
+                or the + button in a hand to add it; tap an identical placed
+                piece or a hand piece to remove one.
+              </p>
+            </div>
+          </details>
         </>
       )}
     </main>
