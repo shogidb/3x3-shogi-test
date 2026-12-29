@@ -4,7 +4,7 @@ A 3x3 shogi board app for mobile web (iPhone Safari first). Built with
 Next.js (App Router), TypeScript, and a static export served from
 GitHub Pages.
 
-**Play: https://shogidb.github.io/3x3-shogi-test/**
+**Play: https://shogigod.github.io/3x3-shogi-test/**
 
 ## What it is
 
