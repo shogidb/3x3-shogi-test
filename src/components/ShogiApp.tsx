@@ -516,6 +516,17 @@ export default function ShogiApp() {
             );
           })()}
 
+          <div className="sfen-bar">
+            <input
+              type="text"
+              value={sfenInput}
+              placeholder="Paste SFEN here"
+              onChange={(event) => setSfenInput(event.target.value)}
+            />
+            <button type="button" onClick={loadSfen}>Load SFEN</button>
+          </div>
+          {sfenError && <p className="error">{sfenError}</p>}
+
           <details className="menu">
             <summary>Menu</summary>
             <div className="menu-body">
@@ -536,16 +547,6 @@ export default function ShogiApp() {
                 </button>
               </div>
               <p className="sfen-current">{sfenNow}</p>
-              <div className="sfen-row">
-                <input
-                  type="text"
-                  value={sfenInput}
-                  placeholder="Paste SFEN here"
-                  onChange={(event) => setSfenInput(event.target.value)}
-                />
-                <button type="button" onClick={loadSfen}>Load</button>
-              </div>
-              {sfenError && <p className="error">{sfenError}</p>}
               {game.moveCount > 0 && (
                 <ol className="kifu">
                   {game.moveRecords().map((record, index) => (
