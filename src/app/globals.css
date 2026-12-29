@@ -184,7 +184,7 @@ body {
 .icon-button,
 .menu > summary {
   flex: 1 1 0;
-  max-width: 2.2rem;
+  max-width: 2.7rem;
   aspect-ratio: 1 / 1;
   cursor: pointer;
   padding: 0;
@@ -208,11 +208,11 @@ body {
 .icon-button svg,
 .menu > summary svg {
   display: block;
-  width: 72%;
-  height: 72%;
+  width: 60%;
+  height: 60%;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.2;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
