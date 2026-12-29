@@ -124,6 +124,10 @@ body {
   margin-left: -0.35rem;
 }
 
+.editor-hand {
+  cursor: pointer;
+}
+
 .hand-piece {
   flex: 0 0 auto;
   font-family: inherit;

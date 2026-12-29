@@ -44,7 +44,7 @@ The app is a board GUI, not a solver. It never suggests moves.
 - Undo, board flip, and reset are available under the board.
 - "Edit position" opens an initial-position editor: pick a side and a
   piece type, then tap squares to place or remove pieces, or use the "+"
-  button in either hand to add pieces to that hand. Piece counts are the
+  empty area of either hand stand to add pieces to that hand. Piece counts are the
   full honshogi totals shared across both sides, the board, and both
   hands (2 kings, 2 rooks, 2 bishops, 4 golds, 4 silvers, 4 knights,
   4 lances, 18 pawns), so one side may use both rooks if the other uses

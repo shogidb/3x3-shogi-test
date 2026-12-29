@@ -401,40 +401,33 @@ export default function ShogiApp() {
     );
   };
 
-  const renderEditorHand = (color: Color) => {
-    const sample = { type: editorPiece, color, promoted: false };
-    return (
-      <div className="hand">
-        {editorPiece !== "K" && (
+  const renderEditorHand = (color: Color) => (
+    // Tapping the empty space on a hand stand adds the selected piece to
+    // that hand; tapping a piece image removes one.
+    <div className="hand editor-hand" onClick={() => addEditorHand(color)}>
+      {HAND_ORDER.flatMap((type) => {
+        const count = editorHands[color][type];
+        const pieceSample = { type, color, promoted: false };
+        return Array.from({ length: count }, (_, index) => (
           <button
+            key={`${type}-${index}`}
             type="button"
-            className="hand-piece selectable"
-            onClick={() => addEditorHand(color)}
+            className="hand-piece"
+            onClick={(event) => {
+              event.stopPropagation();
+              removeEditorHand(color, type);
+            }}
           >
-            +<img className="piece-image" src={pieceImage(sample)} alt={kanjiOf(sample)} />
+            <img
+              className="piece-image"
+              src={pieceImage(pieceSample)}
+              alt={kanjiOf(pieceSample)}
+            />
           </button>
-        )}
-        {HAND_ORDER.flatMap((type) => {
-          const count = editorHands[color][type];
-          const pieceSample = { type, color, promoted: false };
-          return Array.from({ length: count }, (_, index) => (
-            <button
-              key={`${type}-${index}`}
-              type="button"
-              className="hand-piece"
-              onClick={() => removeEditorHand(color, type)}
-            >
-              <img
-                className="piece-image"
-                src={pieceImage(pieceSample)}
-                alt={kanjiOf(pieceSample)}
-              />
-            </button>
-          ));
-        })}
-      </div>
-    );
-  };
+        ));
+      })}
+    </div>
+  );
 
   const renderBoard = (board: Board, onSquare?: (square: Square) => void) => (
     <div className="board" role="grid" ref={boardRef}>
