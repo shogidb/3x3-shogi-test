@@ -97,6 +97,25 @@ export default function ShogiApp() {
   const [editorError, setEditorError] = useState("");
   const [sfenInput, setSfenInput] = useState("");
   const [sfenError, setSfenError] = useState("");
+  const boardRef = useRef<HTMLDivElement>(null);
+
+  // Match hand piece images to the actual rendered board piece size.
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const update = () => {
+      const image = board.querySelector(".cell .piece-image");
+      if (!image) return;
+      const size = image.getBoundingClientRect().width;
+      if (size > 0) {
+        document.documentElement.style.setProperty("--piece-size", `${size}px`);
+      }
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(board);
+    return () => observer.disconnect();
+  }, [editing]);
 
   const position = game.position;
   const turn = position.turn;
@@ -313,16 +332,14 @@ export default function ShogiApp() {
     const mine = inGame && color === turn;
     return (
       <div className="hand">
-        <span className="hand-label">{color === "sente" ? "Sente" : "Gote"}</span>
-        {HAND_ORDER.map((type) => {
+        {HAND_ORDER.flatMap((type) => {
           const count = hand[type];
-          if (count === 0) return null;
           const isSelected =
             mine && selected?.kind === "hand" && selected.pieceType === type;
           const sample = { type, color, promoted: false };
-          return (
+          return Array.from({ length: count }, (_, index) => (
             <button
-              key={type}
+              key={`${type}-${index}`}
               type="button"
               className={`hand-piece${mine ? " selectable" : ""}${isSelected ? " selected" : ""}`}
               onClick={() => tapHand(color, type)}
@@ -332,9 +349,8 @@ export default function ShogiApp() {
                 src={pieceImage(sample)}
                 alt={kanjiOf(sample)}
               />
-              {count > 1 ? `×${count}` : ""}
             </button>
-          );
+          ));
         })}
       </div>
     );
@@ -344,7 +360,6 @@ export default function ShogiApp() {
     const sample = { type: editorPiece, color, promoted: false };
     return (
       <div className="hand">
-        <span className="hand-label">{color === "sente" ? "Sente" : "Gote"}</span>
         {editorPiece !== "K" && (
           <button
             type="button"
@@ -354,13 +369,12 @@ export default function ShogiApp() {
             +<img className="piece-image" src={pieceImage(sample)} alt={kanjiOf(sample)} />
           </button>
         )}
-        {HAND_ORDER.map((type) => {
+        {HAND_ORDER.flatMap((type) => {
           const count = editorHands[color][type];
-          if (count === 0) return null;
           const pieceSample = { type, color, promoted: false };
-          return (
+          return Array.from({ length: count }, (_, index) => (
             <button
-              key={type}
+              key={`${type}-${index}`}
               type="button"
               className="hand-piece"
               onClick={() => removeEditorHand(color, type)}
@@ -370,16 +384,15 @@ export default function ShogiApp() {
                 src={pieceImage(pieceSample)}
                 alt={kanjiOf(pieceSample)}
               />
-              {count > 1 ? `×${count}` : ""}
             </button>
-          );
+          ));
         })}
       </div>
     );
   };
 
   const renderBoard = (board: Board, onSquare?: (square: Square) => void) => (
-    <div className="board" role="grid">
+    <div className="board" role="grid" ref={boardRef}>
       {viewRows.map((rankIndex) => (
         <div className="board-row" key={rankIndex}>
           {viewCols.map((fileIndex) => {
