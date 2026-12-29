@@ -18,7 +18,7 @@ import {
 } from "@/lib/shogi/position";
 import { kanjiOf, pieceImage } from "@/lib/shogi/pieces";
 import { canAddToHand, canPlaceOnBoard, editorUsed, pieceLimit } from "@/lib/shogi/editor";
-import { parseSfen, serializeSfen } from "@/lib/shogi/sfen";
+import { parseSfen } from "@/lib/shogi/sfen";
 import { stateFromQuery, stateToQuery } from "@/lib/shogi/url";
 import type {
   Board,
@@ -118,16 +118,7 @@ export default function ShogiApp() {
         if (child.classList.contains("board") || child.classList.contains("hand")) {
           continue;
         }
-        // A <details> menu may be flex-clipped; measure its full content
-        // height so the board shrinks enough to keep every control visible.
-        const body = child.querySelector<HTMLElement>(":scope > .menu-body");
-        if (body && child instanceof HTMLDetailsElement && child.open) {
-          const summary = child.querySelector("summary");
-          const capped = Math.min(body.scrollHeight, app.clientHeight * 0.45);
-          chrome += (summary?.getBoundingClientRect().height ?? 0) + capped + 8;
-        } else {
-          chrome += child.getBoundingClientRect().height;
-        }
+        chrome += child.getBoundingClientRect().height;
       }
       const gaps = Math.max(0, children.length - 1) * gap;
       // Two hand stands together are roughly 0.6 board widths tall.
@@ -485,8 +476,6 @@ export default function ShogiApp() {
     </div>
   );
 
-  const sfenNow = serializeSfen(position, game.moveCount);
-
   return (
     <main
       ref={appRef}
@@ -560,7 +549,6 @@ export default function ShogiApp() {
                 </svg>
               </summary>
               <div className="menu-body">
-                <p className="sfen-current">{sfenNow}</p>
                 <div className="sfen-row">
                   <input
                     type="text"
