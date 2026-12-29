@@ -255,6 +255,10 @@ body {
   display: none;
 }
 
+.menu:not([open]) > .menu-body {
+  display: none;
+}
+
 .menu-body {
   display: flex;
   flex-direction: column;
