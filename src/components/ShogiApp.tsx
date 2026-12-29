@@ -247,6 +247,14 @@ export default function ShogiApp() {
     }
   };
 
+  const forward = () => {
+    if (game.forward()) {
+      setSelected(null);
+      setPromotion(null);
+      bump();
+    }
+  };
+
   const startFromEditor = () => {
     const kings = (color: Color) =>
       editorBoard
@@ -613,6 +621,19 @@ export default function ShogiApp() {
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M9 5 4 10l5 5" />
                   <path d="M4 10h10a6 6 0 0 1 0 12h-2" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Forward"
+                title="Forward"
+                disabled={!game.canForward()}
+                onClick={forward}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M15 5l5 5-5 5" />
+                  <path d="M20 10H10a6 6 0 0 0 0 12h2" />
                 </svg>
               </button>
               <button

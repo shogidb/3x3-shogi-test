@@ -43,6 +43,8 @@ export class Game {
   position: ReturnType<typeof initialPosition>;
   outcome: Outcome = { result: "in-progress" };
   private history: HistoryEntry[] = [];
+  /** Moves undone by the user, available to replay with `forward()`. */
+  private redoStack: Move[] = [];
   /** Repetition key of the starting position, captured before any move. */
   private readonly startKey: string;
   /** Ply count carried over from a shared position (URL restore). */
@@ -68,6 +70,7 @@ export class Game {
     if (this.outcome.result !== "in-progress") {
       throw new Error("game is over");
     }
+    this.redoStack = [];
     const mover = this.position.turn;
     const undo = applyMove(this.position, move);
     const givesCheck = isInCheck(this.position, this.position.turn);
@@ -110,8 +113,32 @@ export class Game {
   undo(): boolean {
     const entry = this.history.pop();
     if (!entry) return false;
+    this.redoStack.push(entry.undo.move);
     undoMove(this.position, entry.undo);
     this.outcome = { result: "in-progress" };
+    return true;
+  }
+
+  /** Is a move available to replay with `forward()`? */
+  canForward(): boolean {
+    return this.redoStack.length > 0;
+  }
+
+  /** Replay a move undone by `undo()`. */
+  forward(): boolean {
+    const move = this.redoStack.pop();
+    if (!move) return false;
+    const remaining = [...this.redoStack];
+    const legal = generateMoves(this.position).some(
+      (candidate) => kifMove(candidate) === kifMove(move),
+    );
+    if (!legal) {
+      this.redoStack = [];
+      return false;
+    }
+    // `play` clears the redo stack for new moves; keep the remaining stack.
+    this.play(move);
+    this.redoStack = remaining;
     return true;
   }
 

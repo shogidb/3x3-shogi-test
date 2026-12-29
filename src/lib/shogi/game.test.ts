@@ -116,4 +116,25 @@ describe("outcomes", () => {
     expect(game.moveCount).toBe(1);
     expect(game.position).toEqual(new Game().position);
   });
+
+  it("replays undone moves with forward() and clears redo on a new move", () => {
+    const game = new Game();
+    expect(game.canForward()).toBe(false);
+    game.play(findMove(game, "S*2b"));
+    game.play(findMove(game, "K 1a>1b"));
+    const expected = game.position;
+    const expectedKifu = game.moveRecords();
+    expect(game.undo()).toBe(true);
+    expect(game.undo()).toBe(true);
+    expect(game.canForward()).toBe(true);
+    expect(game.forward()).toBe(true);
+    expect(game.forward()).toBe(true);
+    expect(game.canForward()).toBe(false);
+    expect(game.position).toEqual(expected);
+    expect(game.moveRecords()).toEqual(expectedKifu);
+
+    game.undo();
+    game.play(findMove(game, "K 1a>1b"));
+    expect(game.canForward()).toBe(false);
+  });
 });
