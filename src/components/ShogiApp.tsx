@@ -79,7 +79,7 @@ export default function ShogiApp() {
     gote: emptyHand(),
   }));
   const [editorColor, setEditorColor] = useState<Color>("sente");
-  const [editorPiece, setEditorPiece] = useState<PieceType | null>("P");
+  const [editorPiece, setEditorPiece] = useState<PieceType | null>(null);
   const [editorPromoted, setEditorPromoted] = useState(false);
   const [editorMoving, setEditorMoving] = useState<Square | null>(null);
   const [editorHandPick, setEditorHandPick] = useState<{
@@ -616,6 +616,10 @@ export default function ShogiApp() {
                 onClick={() => {
                   setEditorBoard(cloneBoard(game.position.board));
                   setEditorHands(cloneHands(game.position.hands));
+                  setEditorPiece(null);
+                  setEditorPromoted(false);
+                  setEditorMoving(null);
+                  setEditorHandPick(null);
                   setEditorError("");
                   setEditing(true);
                 }}
