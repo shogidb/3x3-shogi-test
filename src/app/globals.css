@@ -169,21 +169,24 @@ body {
   font-size: 0.85rem;
 }
 
-/* A single square-bordered menu icon aligned with the lower hand stand. */
-.menu {
-  font-size: 0.95rem;
-  min-height: 0;
+/* Bottom row: an always-visible undo icon on the left and a menu icon on
+   the right, both aligned with the lower hand stand. */
+.bottom-bar {
   width: var(--board-size, 100%);
   margin: auto auto 0;
   display: flex;
-  flex-direction: column;
   align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem;
 }
 
+.icon-button,
 .menu > summary {
+  flex: 1 1 0;
+  max-width: 2.2rem;
+  aspect-ratio: 1 / 1;
   cursor: pointer;
-  width: 2.2rem;
-  height: 2.2rem;
   padding: 0;
   display: flex;
   align-items: center;
@@ -197,6 +200,12 @@ body {
   user-select: none;
 }
 
+.icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.icon-button svg,
 .menu > summary svg {
   display: block;
   width: 72%;
@@ -205,6 +214,24 @@ body {
   stroke: currentColor;
   stroke-width: 2.2;
   stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.menu {
+  font-size: 0.95rem;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.menu[open] {
+  flex: 1 0 100%;
+  max-width: none;
+}
+
+.menu-body {
+  width: 100%;
 }
 
 .menu > summary::-webkit-details-marker {

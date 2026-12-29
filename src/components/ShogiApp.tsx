@@ -490,6 +490,96 @@ export default function ShogiApp() {
           {renderBoard(position.board)}
           {renderHand(flipped ? "gote" : "sente")}
 
+          <div className="bottom-bar">
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Undo"
+              title="Undo"
+              disabled={game.moveCount <= 1}
+              onClick={undo}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 5 4 10l5 5" />
+                <path d="M4 10h10a6 6 0 0 1 0 12h-2" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Flip board"
+              title="Flip board"
+              onClick={() => setFlipped((f) => !f)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9a8 8 0 0 1 14-3" />
+                <path d="M18 2v4h-4" />
+                <path d="M20 15a8 8 0 0 1-14 3" />
+                <path d="M6 22v-4h4" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Reset"
+              title="Reset"
+              onClick={reset}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+                <path d="M20 4v4h-4" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label="Edit position"
+              title="Edit position"
+              onClick={() => {
+                setEditorBoard(cloneBoard(game.position.board));
+                setEditorHands(cloneHands(game.position.hands));
+                setEditorError("");
+                setEditing(true);
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20h4l11-11-4-4L4 16v4Z" />
+                <path d="M13 7l4 4" />
+              </svg>
+            </button>
+            <details
+              className="menu"
+              ref={menuRef}
+              onToggle={() => setMenuTick((t) => t + 1)}
+            >
+              <summary aria-label="Menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 6h18M3 12h18M3 18h18" />
+                </svg>
+              </summary>
+              <div className="menu-body">
+                <p className="sfen-current">{sfenNow}</p>
+                <div className="sfen-row">
+                  <input
+                    type="text"
+                    value={sfenInput}
+                    placeholder="Paste SFEN here"
+                    onChange={(event) => setSfenInput(event.target.value)}
+                  />
+                  <button type="button" onClick={loadSfen}>Load SFEN</button>
+                </div>
+                {sfenError && <p className="error">{sfenError}</p>}
+                {game.moveCount > 1 && (
+                  <ol className="kifu">
+                    {game.moveRecords().map((record, index) => (
+                      <li key={index}>{record}</li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </details>
+          </div>
+
           {promotion && (() => {
             const from = promotion[0].kind === "move" ? promotion[0].from : null;
             const source = from
@@ -525,53 +615,6 @@ export default function ShogiApp() {
             );
           })()}
 
-          <details
-            className="menu"
-            ref={menuRef}
-            onToggle={() => setMenuTick((t) => t + 1)}
-          >
-            <summary aria-label="Menu">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 6h18M3 12h18M3 18h18" />
-              </svg>
-            </summary>
-            <div className="menu-body">
-              <div className="controls">
-                <button type="button" onClick={undo}>Undo</button>
-                <button type="button" onClick={() => setFlipped((f) => !f)}>Flip</button>
-                <button type="button" onClick={reset}>Reset</button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditorBoard(cloneBoard(game.position.board));
-                    setEditorHands(cloneHands(game.position.hands));
-                    setEditorError("");
-                    setEditing(true);
-                  }}
-                >
-                  Edit position
-                </button>
-              </div>
-              <p className="sfen-current">{sfenNow}</p>
-              <div className="sfen-row">
-                <input
-                  type="text"
-                  value={sfenInput}
-                  placeholder="Paste SFEN here"
-                  onChange={(event) => setSfenInput(event.target.value)}
-                />
-                <button type="button" onClick={loadSfen}>Load SFEN</button>
-              </div>
-              {sfenError && <p className="error">{sfenError}</p>}
-              {game.moveCount > 0 && (
-                <ol className="kifu">
-                  {game.moveRecords().map((record, index) => (
-                    <li key={index}>{record}</li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          </details>
         </>
       ) : (
         <>
