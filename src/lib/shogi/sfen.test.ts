@@ -58,6 +58,10 @@ describe("sfen", () => {
     expect(parseSfen("2k/3/K2 b -").moveCount).toBe(1);
   });
 
+  it("rejects ply 0", () => {
+    expect(() => parseSfen("2k/3/K2 b SPsp 0")).toThrow("invalid SFEN move count");
+  });
+
   it("roundtrips parse(serialize(x)) as identity over random playouts", () => {
     const property = fc.property(
       fc.integer({ min: 1, max: 100000 }),

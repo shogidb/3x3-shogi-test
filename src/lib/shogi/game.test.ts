@@ -113,7 +113,7 @@ describe("outcomes", () => {
     game.play(findMove(game, "S*2b"));
     game.undo();
     expect(game.outcome.result).toBe("in-progress");
-    expect(game.moveCount).toBe(0);
+    expect(game.moveCount).toBe(1);
     expect(game.position).toEqual(new Game().position);
   });
 });

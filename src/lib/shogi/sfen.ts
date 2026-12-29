@@ -136,7 +136,7 @@ export function parseSfen(sfen: string): ParsedSfen {
   }
 
   const moveCount = countField === undefined ? 1 : Number(countField);
-  if (!Number.isInteger(moveCount) || moveCount < 0) {
+  if (!Number.isInteger(moveCount) || moveCount < 1) {
     throw new Error(`invalid SFEN move count: ${countField}`);
   }
 

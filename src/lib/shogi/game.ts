@@ -48,7 +48,7 @@ export class Game {
   /** Ply count carried over from a shared position (URL restore). */
   private readonly startPly: number;
 
-  constructor(position = initialPosition(), startPly = 0) {
+  constructor(position = initialPosition(), startPly = 1) {
     this.position = position;
     this.startKey = repetitionKey(position);
     this.startPly = startPly;
