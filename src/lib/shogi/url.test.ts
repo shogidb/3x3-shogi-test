@@ -34,6 +34,9 @@ describe("url query", () => {
   it("encodes only sfen when no moves have been played", () => {
     const query = stateToQuery("2k/3/K2 b SPsp 1", []);
     expect(query).toBe("sfen=2k%2F3%2FK2+b+SPsp+1");
+    expect(stateToQuery("2k/3/K2 b SPsp 1", ["S*2b", "2b2a+"])).toBe(
+      "sfen=2k%2F3%2FK2+b+SPsp+1&kif=S*2b+2b2a%2B",
+    );
     expect(stateFromQuery(query)).toEqual({
       initial: { position: initialPosition(), moveCount: 1 },
       kifu: [],
@@ -45,10 +48,10 @@ describe("url query", () => {
 
   it("restores the full undo history from sfen + kifu", () => {
     const game = new Game();
-    for (const usi of ["002bS", "002bS", "002bP"]) {
+    for (const usi of ["S*2b", "S*2b", "P*2b"]) {
       const move = generateMoves(game.position).find((m) =>
         m.kind === "drop" &&
-        `00${m.to.file}${String.fromCharCode(96 + m.to.rank)}${m.pieceType}` === usi,
+        `${m.pieceType}*${m.to.file}${String.fromCharCode(96 + m.to.rank)}` === usi,
       );
       if (move) game.play(move);
     }
@@ -96,9 +99,9 @@ describe("url query", () => {
   });
 
   it("ignores unparseable kifu entries instead of crashing", () => {
-    const query = "sfen=2k%2F3%2FK2+b+SPsp+1&kifu=9999zz,002bS";
+    const query = "sfen=2k%2F3%2FK2+b+SPsp+1&kif=9999zz+S*2b";
     const restored = gameFromQuery(query, hasKings);
-    expect(restored.game.moveRecords()).toEqual(["002bS"]);
+    expect(restored.game.moveRecords()).toEqual(["S*2b"]);
     expect(restored.game.undo()).toBe(true);
   });
 

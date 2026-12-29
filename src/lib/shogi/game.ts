@@ -120,9 +120,9 @@ export class Game {
     return this.startPly + this.history.length;
   }
 
-  /** USI-style move records for the kifu display. */
+  /** KIF-style move records for the kifu display and URL `kif` parameter. */
   moveRecords(): string[] {
-    return this.history.map((entry) => usiMove(entry.undo.move));
+    return this.history.map((entry) => kifMove(entry.undo.move));
   }
 }
 
@@ -131,9 +131,18 @@ function usiSquare(square: { file: number; rank: number }): string {
   return `${square.file}${String.fromCharCode(96 + square.rank)}`;
 }
 
+/** USI-style move string (drops as `00<to><piece>`). */
 export function usiMove(move: Move): string {
   if (move.kind === "drop") {
     return `00${usiSquare(move.to)}${move.pieceType}`;
+  }
+  return `${usiSquare(move.from)}${usiSquare(move.to)}${move.promote ? "+" : ""}`;
+}
+
+/** KIF-style move string (drops as `<piece>*<to>`). */
+export function kifMove(move: Move): string {
+  if (move.kind === "drop") {
+    return `${move.pieceType}*${usiSquare(move.to)}`;
   }
   return `${usiSquare(move.from)}${usiSquare(move.to)}${move.promote ? "+" : ""}`;
 }

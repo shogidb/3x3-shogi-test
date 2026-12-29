@@ -1,12 +1,12 @@
 /**
  * URL query persistence: `sfen` stores the starting position (including its
- * ply count), and `kifu` stores the USI move list played from there. Reloading
- * replays the kifu through the legal move generator, restoring the full
- * undo history, repetition state, and outcome.
+ * ply count), and `kif` stores the space-separated KIF move list played from
+ * there. Reloading replays the moves through the legal move generator,
+ * restoring the full undo history, repetition state, and outcome.
  */
 
 import type { Move, Position } from "./types";
-import { Game, usiMove } from "./game";
+import { Game, kifMove } from "./game";
 import { generateMoves } from "./moves";
 import { parseSfen, serializeSfen } from "./sfen";
 import { initialPosition } from "./position";
@@ -20,7 +20,7 @@ export function stateToQuery(baseSfen: string, kifu: string[]): string {
   const params = new URLSearchParams();
   params.set("sfen", baseSfen);
   if (kifu.length > 0) {
-    params.set("kifu", kifu.join(","));
+    params.set("kif", kifu.join(" "));
   }
   return params.toString();
 }
@@ -29,15 +29,15 @@ export function stateFromQuery(query: string): QueryState | null {
   const params = new URLSearchParams(query);
   const sfen = params.get("sfen");
   if (!sfen) return null;
-  const raw = params.get("kifu");
-  const kifu = raw ? raw.split(",").map((entry) => entry.trim()).filter(Boolean) : [];
+  const raw = params.get("kif");
+  const kifu = raw ? raw.trim().split(/\s+/).filter(Boolean) : [];
   return { initial: parseSfen(sfen), kifu };
 }
 
-/** Find the legal move matching a USI string in `position`. */
-export function moveFromUsi(position: Position, usi: string): Move | null {
+/** Find the legal move matching a KIF string in `position`. */
+export function moveFromKif(position: Position, kif: string): Move | null {
   for (const move of generateMoves(position)) {
-    if (usiMove(move) === usi) return move;
+    if (kifMove(move) === kif) return move;
   }
   return null;
 }
@@ -62,7 +62,7 @@ export function gameFromQuery(
   const game = new Game(state.initial.position, state.initial.moveCount);
   for (const usi of state.kifu) {
     if (game.outcome.result !== "in-progress") break;
-    const move = moveFromUsi(game.position, usi);
+    const move = moveFromKif(game.position, usi);
     if (!move) continue;
     game.play(move);
   }

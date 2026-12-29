@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { Game, usiMove } from "./game";
+import { Game, kifMove } from "./game";
 import { generateMoves } from "./moves";
 import { parseSfen } from "./sfen";
 import type { Move } from "./types";
@@ -15,10 +15,10 @@ import type { Move } from "./types";
 const REPORTED_SFEN = "1+PK/2+P/k+r1 b rg 1";
 const REPORTED_KIFU = [
   "2a2b",
-  "003aR",
+  "R*3a",
   "2b3a",
-  "002bG",
-  "001cR",
+  "G*2b",
+  "R*1c",
   "2b1c",
   "1b1c",
 ];
@@ -29,7 +29,7 @@ function replay(sfen: string, kifu: string[]): Game {
   for (const usi of kifu) {
     const move = game
       .legalMoves()
-      .find((candidate) => usiMove(candidate) === usi);
+      .find((candidate) => kifMove(candidate) === usi);
     if (!move) throw new Error(`legal move not found: ${usi}`);
     game.play(move);
   }
@@ -51,7 +51,7 @@ describe("promoted piece captures", () => {
       promoted: true,
     });
     const captures = game.legalMoves().filter(
-      (move: Move) => move.kind === "move" && usiMove(move) === "2c1c",
+      (move: Move) => move.kind === "move" && kifMove(move) === "2c1c",
     );
     expect(captures).toHaveLength(1);
     game.play(captures[0]);
@@ -72,7 +72,7 @@ describe("promoted piece captures", () => {
 
   it("never generates duplicate legal moves", () => {
     const game = replay(REPORTED_SFEN, REPORTED_KIFU);
-    const moves = game.legalMoves().map(usiMove);
+    const moves = game.legalMoves().map(kifMove);
     expect(new Set(moves).size).toBe(moves.length);
   });
 });

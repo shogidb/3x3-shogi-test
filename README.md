@@ -51,11 +51,11 @@ The app is a board GUI, not a solver. It never suggests moves.
   none. Kings are limited to one per side and can only be placed on the
   board; each side needs exactly one king.
 - The URL query stores both `sfen` (the starting position and ply) and
-  `kifu` (the USI move list from there), so copying the URL shares the
-  whole game and reloading replays the moves to restore Undo and
-  repetition history. A SFEN string can also be pasted directly into
-  the menu's SFEN input.
-- The move list (USI-style) is shown in the menu.
+  `kif` (a space-separated KIF-format move list, e.g. `S*2b 2b3a`), so
+  copying the URL shares the whole game and reloading replays the moves
+  to restore Undo and repetition history. A SFEN string can also be
+  pasted directly into the menu's SFEN input.
+- The move list (KIF-style) is shown in the menu.
 
 Note: repetition counting starts from the position a URL or SFEN was
 loaded with.
