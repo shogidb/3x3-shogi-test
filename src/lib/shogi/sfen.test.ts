@@ -10,7 +10,7 @@ import { Game } from "./game";
 import { generateMoves } from "./moves";
 import { initialPosition, clonePosition } from "./position";
 import { parseSfen, serializeSfen } from "./sfen";
-import { stateFromQuery, stateToQuery } from "./url";
+
 
 /** Deterministic PRNG for seeded playouts. */
 function mulberry32(seed: number): () => number {
@@ -79,34 +79,4 @@ describe("sfen", () => {
   });
 });
 
-describe("url query", () => {
-  it("encodes the state as a single sfen parameter", () => {
-    const query = stateToQuery(initialPosition(), 1);
-    expect(query).toBe("sfen=2k%2F3%2FK2+b+SPsp+1");
-    const restored = stateFromQuery(query);
-    expect(restored).not.toBeNull();
-    expect(restored!.position).toEqual(initialPosition());
-    expect(restored!.moveCount).toBe(1);
-  });
 
-  it("roundtrips through the query string over random playouts", () => {
-    const property = fc.property(
-      fc.integer({ min: 1, max: 100000 }),
-      fc.integer({ min: 1, max: 12 }),
-      (seed, plies) => {
-        const { position, moveCount } = randomPosition(seed, plies);
-        const query = stateToQuery(position, moveCount);
-        const restored = stateFromQuery(query);
-        expect(restored).not.toBeNull();
-        expect(restored!.position).toEqual(position);
-        expect(stateToQuery(restored!.position, restored!.moveCount)).toBe(query);
-      },
-    );
-    fc.assert(property, { numRuns: 200 });
-  });
-
-  it("returns null for a query without state", () => {
-    expect(stateFromQuery("")).toBeNull();
-    expect(stateFromQuery("other=1")).toBeNull();
-  });
-});

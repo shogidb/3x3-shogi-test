@@ -50,10 +50,12 @@ The app is a board GUI, not a solver. It never suggests moves.
   4 lances, 18 pawns), so one side may use both rooks if the other uses
   none. Kings are limited to one per side and can only be placed on the
   board; each side needs exactly one king.
-- The current position lives in the `sfen` URL query, so any position
-  can be shared by copying the URL. A SFEN string can also be pasted
-  directly under "Share / load SFEN".
-- The move list (USI-style) is shown below the board.
+- The URL query stores both `sfen` (the starting position and ply) and
+  `kifu` (the USI move list from there), so copying the URL shares the
+  whole game and reloading replays the moves to restore Undo and
+  repetition history. A SFEN string can also be pasted directly into
+  the menu's SFEN input.
+- The move list (USI-style) is shown in the menu.
 
 Note: repetition counting starts from the position a URL or SFEN was
 loaded with.

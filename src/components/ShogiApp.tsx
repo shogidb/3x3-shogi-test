@@ -2,8 +2,8 @@
 
 /**
  * The 3x3 shogi GUI: board, hands, move input with legal-target
- * highlights, promotion choice, undo/flip/reset, position editing, SFEN
- * sharing through the URL query, and outcome display.
+ * highlights, promotion choice, undo/mirror, position editing, and full
+ * position + kifu persistence through the URL query.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -18,8 +18,8 @@ import {
 } from "@/lib/shogi/position";
 import { kanjiOf, pieceImage } from "@/lib/shogi/pieces";
 import { canAddToHand, canPlaceOnBoard, editorUsed, pieceLimit } from "@/lib/shogi/editor";
-import { parseSfen } from "@/lib/shogi/sfen";
-import { stateFromQuery, stateToQuery } from "@/lib/shogi/url";
+import { parseSfen, serializeSfen } from "@/lib/shogi/sfen";
+import { gameFromQuery, stateToQuery } from "@/lib/shogi/url";
 import type {
   Board,
   Color,
@@ -46,25 +46,6 @@ type Selection =
 const HAND_ORDER: Array<Exclude<PieceType, "K">> = ["R", "B", "G", "S", "N", "L", "P"];
 const EDITOR_TYPES: PieceType[] = ["K", "R", "B", "G", "S", "N", "L", "P"];
 
-function squareName(square: Square): string {
-  return `${square.file}${String.fromCharCode(96 + square.rank)}`;
-}
-
-/** Build a game from the URL query, or the default initial position. */
-function gameFromLocation(): Game {
-  if (typeof window !== "undefined") {
-    try {
-      const restored = stateFromQuery(window.location.search);
-      if (restored && hasKings(restored.position)) {
-        return new Game(restored.position, restored.moveCount);
-      }
-    } catch {
-      // Fall through to the default position on malformed input.
-    }
-  }
-  return new Game();
-}
-
 function hasKings(position: Position): boolean {
   const count = (color: Color) =>
     position.board
@@ -74,10 +55,15 @@ function hasKings(position: Position): boolean {
 }
 
 export default function ShogiApp() {
-  const gameRef = useRef<Game | null>(null);
-  if (gameRef.current === null) {
-    gameRef.current = gameFromLocation();
+  const restoredRef = useRef<{ game: Game; baseSfen: string } | null>(null);
+  if (restoredRef.current === null) {
+    restoredRef.current =
+      typeof window === "undefined"
+        ? { game: new Game(), baseSfen: serializeSfen(new Game().position, 1) }
+        : gameFromQuery(window.location.search, hasKings);
   }
+  const gameRef = useRef<Game>(restoredRef.current.game);
+  const baseSfenRef = useRef<string>(restoredRef.current.baseSfen);
   const game = gameRef.current;
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
@@ -158,11 +144,12 @@ export default function ShogiApp() {
   const position = game.position;
   const turn = position.turn;
 
-  // Keep the URL query in sync so the position can be shared. The state
-  // is mutated in place, so the version counter drives the effect.
+  // Persist the starting position and the full kifu in the URL, so a reload
+  // can replay the moves and restore the undo history. The state is mutated
+  // in place, so the version counter drives the effect.
   useEffect(() => {
     if (typeof window === "undefined" || version < 0) return;
-    const query = stateToQuery(game.position, game.moveCount);
+    const query = stateToQuery(baseSfenRef.current, game.moveRecords());
     window.history.replaceState(null, "", `?${query}`);
   }, [version, game]);
 
@@ -253,13 +240,6 @@ export default function ShogiApp() {
     }
   };
 
-  const reset = () => {
-    gameRef.current = new Game();
-    setSelected(null);
-    setPromotion(null);
-    bump();
-  };
-
   const startFromEditor = () => {
     const kings = (color: Color) =>
       editorBoard
@@ -270,11 +250,13 @@ export default function ShogiApp() {
       return;
     }
     setEditorError("");
-    gameRef.current = new Game({
+    const position: Position = {
       board: editorBoard.map((row) => row.map((p) => (p ? { ...p } : null))),
       hands: cloneHands(editorHands),
       turn: "sente",
-    });
+    };
+    baseSfenRef.current = serializeSfen(position, 1);
+    gameRef.current = new Game(position, 1);
     setEditing(false);
     setSelected(null);
     bump();
@@ -287,6 +269,7 @@ export default function ShogiApp() {
         setSfenError("The position needs exactly one king per side.");
         return;
       }
+      baseSfenRef.current = serializeSfen(parsed.position, parsed.moveCount);
       gameRef.current = new Game(parsed.position, parsed.moveCount);
       setSfenError("");
       setSelected(null);
