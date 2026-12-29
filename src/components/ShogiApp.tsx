@@ -288,12 +288,12 @@ export default function ShogiApp() {
 
   const tapEditorSquare = (square: Square) => {
     setEditorError("");
-    // A hand piece has been picked up: place it on the board, returning any
-    // displaced piece to its own side's hand.
+    // A hand piece has been picked up: place it on the board. Any displaced
+    // board piece is removed from the position (returns to the unused pool).
     if (editorHandPick !== null) {
       const target = editorBoard[square.rank - 1][square.file - 1];
       if (target && target.type === "K") {
-        setEditorError("A king cannot be moved to hand.");
+        setEditorError("A king cannot be removed.");
         return;
       }
       const { color, type } = editorHandPick;
@@ -304,9 +304,6 @@ export default function ShogiApp() {
       const nextBoard = editorBoard.map((row) => [...row]);
       const nextHands = cloneHands(editorHands);
       nextHands[color][type] -= 1;
-      if (target && target.type !== "K") {
-        nextHands[target.color][target.type] += 1;
-      }
       nextBoard[square.rank - 1][square.file - 1] = {
         type,
         color,
@@ -318,7 +315,7 @@ export default function ShogiApp() {
       return;
     }
     // With no piece type selected, tap a piece to pick it up and tap another
-    // square to move (or swap) it.
+    // square to move it; a captured piece goes to the mover's hand.
     if (editorPiece === null) {
       if (editorMoving === null) {
         if (editorBoard[square.rank - 1][square.file - 1]) {
@@ -330,12 +327,25 @@ export default function ShogiApp() {
         setEditorMoving(null);
         return;
       }
-      const next = editorBoard.map((row) => [...row]);
-      const moving = next[editorMoving.rank - 1][editorMoving.file - 1];
-      const target = next[square.rank - 1][square.file - 1];
-      next[square.rank - 1][square.file - 1] = moving;
-      next[editorMoving.rank - 1][editorMoving.file - 1] = target;
-      setEditorBoard(next);
+      const nextBoard = editorBoard.map((row) => [...row]);
+      const moving = nextBoard[editorMoving.rank - 1][editorMoving.file - 1];
+      const target = nextBoard[square.rank - 1][square.file - 1];
+      if (!moving) {
+        setEditorMoving(null);
+        return;
+      }
+      if (target && target.type === "K") {
+        setEditorError("A king cannot be captured.");
+        return;
+      }
+      const nextHands = cloneHands(editorHands);
+      if (target && target.type !== "K") {
+        nextHands[moving.color][target.type] += 1;
+      }
+      nextBoard[square.rank - 1][square.file - 1] = moving;
+      nextBoard[editorMoving.rank - 1][editorMoving.file - 1] = null;
+      setEditorBoard(nextBoard);
+      setEditorHands(nextHands);
       setEditorMoving(null);
       return;
     }
@@ -358,17 +368,26 @@ export default function ShogiApp() {
       editorPiece,
       square,
     );
+    if (existing && existing.type === "K") {
+      setEditorError("A king cannot be captured.");
+      return;
+    }
     if (error) {
       setEditorError(error);
       return;
     }
     const next = editorBoard.map((row) => [...row]);
+    const nextHands = cloneHands(editorHands);
+    if (existing && existing.type !== "K") {
+      nextHands[editorColor][existing.type] += 1;
+    }
     next[square.rank - 1][square.file - 1] = {
       type: editorPiece,
       color: editorColor,
       promoted: editorPromoted,
     };
     setEditorBoard(next);
+    setEditorHands(nextHands);
   };
 
   const addEditorHand = (color: Color) => {
