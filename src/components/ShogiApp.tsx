@@ -112,13 +112,18 @@ export default function ShogiApp() {
       const padV = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
       const padH = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
       const gap = parseFloat(styles.rowGap) || 0;
+      const children = [...app.children] as HTMLElement[];
       let chrome = 0;
-      for (const selector of [".status", ".menu", ".error"]) {
-        chrome += app.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+      for (const child of children) {
+        if (child.classList.contains("board") || child.classList.contains("hand")) {
+          continue;
+        }
+        chrome += child.getBoundingClientRect().height;
       }
-      // Two hand stands are roughly one board width tall in total.
-      const available = (app.clientHeight - padV - chrome - gap * 3 - 4) / 1.58;
-      const size = Math.max(120, Math.min(app.clientWidth - padH, available));
+      const gaps = Math.max(0, children.length - 1) * gap;
+      // Two hand stands together are roughly 0.6 board widths tall.
+      const available = (app.clientHeight - padV - gaps - chrome) / 1.6;
+      const size = Math.max(110, Math.min(app.clientWidth - padH, available));
       app.style.setProperty("--board-size", `${size}px`);
     };
     update();
