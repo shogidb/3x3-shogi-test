@@ -293,7 +293,7 @@ export default function ShogiApp() {
     if (editorHandPick !== null) {
       const target = editorBoard[square.rank - 1][square.file - 1];
       if (target && target.type === "K") {
-        setEditorError("A king cannot be removed.");
+        setEditorHandPick(null);
         return;
       }
       const { color, type } = editorHandPick;
