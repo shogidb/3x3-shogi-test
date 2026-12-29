@@ -32,7 +32,7 @@ body {
   height: 100dvh;
   max-width: 30rem;
   margin: 0 auto;
-  padding: 0.5rem 0.75rem;
+  padding: 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -173,7 +173,7 @@ body {
    the right, both aligned with the lower hand stand. */
 .bottom-bar {
   width: var(--board-size, 100%);
-  margin: auto auto 0;
+  margin: auto;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -181,10 +181,15 @@ body {
   gap: 0.25rem;
 }
 
+.icon-group {
+  display: flex;
+  gap: 0.25rem;
+}
+
 .icon-button,
 .menu > summary {
-  flex: 1 1 0;
-  max-width: 2.7rem;
+  flex: 0 0 auto;
+  width: min(3.2rem, calc((var(--board-size, 100%) - 1rem) / 5));
   aspect-ratio: 1 / 1;
   cursor: pointer;
   padding: 0;

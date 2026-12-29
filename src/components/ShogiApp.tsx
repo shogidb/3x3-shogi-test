@@ -491,62 +491,64 @@ export default function ShogiApp() {
           {renderHand(flipped ? "gote" : "sente")}
 
           <div className="bottom-bar">
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Undo"
-              title="Undo"
-              disabled={game.moveCount <= 1}
-              onClick={undo}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M9 5 4 10l5 5" />
-                <path d="M4 10h10a6 6 0 0 1 0 12h-2" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Flip board"
-              title="Flip board"
-              onClick={() => setFlipped((f) => !f)}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 9a8 8 0 0 1 14-3" />
-                <path d="M18 2v4h-4" />
-                <path d="M20 15a8 8 0 0 1-14 3" />
-                <path d="M6 22v-4h4" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Reset"
-              title="Reset"
-              onClick={reset}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 12a8 8 0 1 1-2.3-5.7" />
-                <path d="M20 4v4h-4" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Edit position"
-              title="Edit position"
-              onClick={() => {
-                setEditorBoard(cloneBoard(game.position.board));
-                setEditorHands(cloneHands(game.position.hands));
-                setEditorError("");
-                setEditing(true);
-              }}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 20h4l11-11-4-4L4 16v4Z" />
-                <path d="M13 7l4 4" />
-              </svg>
-            </button>
+            <div className="icon-group">
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Undo"
+                title="Undo"
+                disabled={game.moveCount <= 1}
+                onClick={undo}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9 5 4 10l5 5" />
+                  <path d="M4 10h10a6 6 0 0 1 0 12h-2" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Flip board"
+                title="Flip board"
+                onClick={() => setFlipped((f) => !f)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 9a8 8 0 0 1 14-3" />
+                  <path d="M18 2v4h-4" />
+                  <path d="M20 15a8 8 0 0 1-14 3" />
+                  <path d="M6 22v-4h4" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Reset"
+                title="Reset"
+                onClick={reset}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+                  <path d="M20 4v4h-4" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Edit position"
+                title="Edit position"
+                onClick={() => {
+                  setEditorBoard(cloneBoard(game.position.board));
+                  setEditorHands(cloneHands(game.position.hands));
+                  setEditorError("");
+                  setEditing(true);
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20h4l11-11-4-4L4 16v4Z" />
+                  <path d="M13 7l4 4" />
+                </svg>
+              </button>
+            </div>
             <details
               className="menu"
               ref={menuRef}
