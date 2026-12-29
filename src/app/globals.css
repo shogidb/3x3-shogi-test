@@ -7,6 +7,9 @@
   --select: #4a90d9;
   --target: #7bc47b;
   --promoted: #c0392b;
+  /* Fallback; the GUI sets this on documentElement to the exact rendered
+     board piece size so hand pieces match it. */
+  --piece-size: 3rem;
 }
 
 * {
@@ -26,8 +29,6 @@ body {
 }
 
 .app {
-  /* Updated by ResizeObserver to the rendered board piece size. */
-  --piece-size: 3rem;
   height: 100dvh;
   max-width: 30rem;
   margin: 0 auto;
