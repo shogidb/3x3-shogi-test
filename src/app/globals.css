@@ -174,7 +174,7 @@ body {
   font-size: 0.95rem;
   min-height: 0;
   width: var(--board-size, 100%);
-  margin: auto;
+  margin: auto auto 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -192,10 +192,19 @@ body {
   border: 1px solid var(--line);
   border-radius: 6px;
   font-family: inherit;
-  font-size: 1.3rem;
   line-height: 1;
   list-style: none;
   user-select: none;
+}
+
+.menu > summary svg {
+  display: block;
+  width: 72%;
+  height: 72%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
 .menu > summary::-webkit-details-marker {

@@ -117,7 +117,7 @@ export default function ShogiApp() {
         chrome += app.querySelector(selector)?.getBoundingClientRect().height ?? 0;
       }
       // Two hand stands are roughly one board width tall in total.
-      const available = (app.clientHeight - padV - chrome - gap * 3 - 8) / 1.7;
+      const available = (app.clientHeight - padV - chrome - gap * 3 - 4) / 1.58;
       const size = Math.max(120, Math.min(app.clientWidth - padH, available));
       app.style.setProperty("--board-size", `${size}px`);
     };
@@ -530,7 +530,11 @@ export default function ShogiApp() {
             ref={menuRef}
             onToggle={() => setMenuTick((t) => t + 1)}
           >
-            <summary aria-label="Menu">☰</summary>
+            <summary aria-label="Menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18M3 12h18M3 18h18" />
+              </svg>
+            </summary>
             <div className="menu-body">
               <div className="controls">
                 <button type="button" onClick={undo}>Undo</button>
@@ -616,7 +620,11 @@ export default function ShogiApp() {
             ref={menuRef}
             onToggle={() => setMenuTick((t) => t + 1)}
           >
-            <summary aria-label="Menu">☰</summary>
+            <summary aria-label="Menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18M3 12h18M3 18h18" />
+              </svg>
+            </summary>
             <div className="menu-body">
               <div className="controls">
                 <button
