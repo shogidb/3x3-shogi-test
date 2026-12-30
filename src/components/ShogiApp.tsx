@@ -19,7 +19,7 @@ import {
 import { kanjiOf, pieceImage } from "@/lib/shogi/pieces";
 import { canAddToHand, canPlaceOnBoard, editorUsed, pieceLimit } from "@/lib/shogi/editor";
 import { parseSfen, serializeSfen } from "@/lib/shogi/sfen";
-import { gameFromQuery, stateToQuery } from "@/lib/shogi/url";
+import { type Lang, gameFromQuery, pageTitle, stateToQuery } from "@/lib/shogi/url";
 import type {
   Board,
   Color,
@@ -60,6 +60,8 @@ export default function ShogiApp() {
     game: Game;
     baseSfen: string;
     includeSfen: boolean;
+    lang: Lang;
+    includeLang: boolean;
   } | null>(null);
   if (restoredRef.current === null) {
     restoredRef.current =
@@ -68,13 +70,17 @@ export default function ShogiApp() {
             game: new Game(),
             baseSfen: serializeSfen(initialPosition()),
             includeSfen: false,
+            lang: "en",
+            includeLang: false,
           }
         : gameFromQuery(window.location.search, hasKings);
   }
   const gameRef = useRef<Game>(restoredRef.current.game);
   const baseSfenRef = useRef<string>(restoredRef.current.baseSfen);
   const includeSfenRef = useRef<boolean>(restoredRef.current.includeSfen);
+  const includeLangRef = useRef<boolean>(restoredRef.current.includeLang);
   const game = gameRef.current;
+  const [lang, setLang] = useState<Lang>(restoredRef.current.lang);
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
@@ -160,22 +166,28 @@ export default function ShogiApp() {
   const position = game.position;
   const turn = position.turn;
 
-  // Canonicalise the URL on load and persist the starting position and the
-  // full kifu as moves are played. The top page (no query) stays untouched;
-  // every other accepted spelling redirects to the canonical query. The
-  // Game is mutated in place, so the version counter drives the effect.
+  // Canonicalise the URL on load and persist the starting position, the full
+  // kifu, and the explicit language as moves or language change. The top
+  // page (no query) stays untouched; every other accepted spelling
+  // redirects to the canonical query. The Game is mutated in place, so the
+  // version counter drives the effect.
   useEffect(() => {
     if (typeof window === "undefined" || version < 0) return;
+    const kifu = game.moveRecords();
     const query = stateToQuery(
       baseSfenRef.current,
-      game.moveRecords(),
+      kifu,
       includeSfenRef.current,
+      lang,
+      includeLangRef.current,
     );
     const target = query === "" ? "" : `?${query}`;
     if (window.location.search !== target) {
       window.history.replaceState(null, "", `${window.location.pathname}${target}`);
     }
-  }, [version, game]);
+    document.title = pageTitle(kifu, lang);
+    document.documentElement.lang = lang;
+  }, [version, game, lang]);
 
   const legalMoves = editing ? [] : game.legalMoves();
 
@@ -700,6 +712,21 @@ export default function ShogiApp() {
                 </svg>
               </summary>
               <div className="menu-body">
+                <div className="lang-row">
+                  <label htmlFor="lang-switcher">{lang === "ja" ? "言語" : "Language"}</label>
+                  <select
+                    id="lang-switcher"
+                    aria-label="Language"
+                    value={lang}
+                    onChange={(event) => {
+                      setLang(event.target.value === "ja" ? "ja" : "en");
+                      includeLangRef.current = true;
+                    }}
+                  >
+                    <option value="en">English</option>
+                    <option value="ja">日本語</option>
+                  </select>
+                </div>
                 <div className="sfen-row">
                   <input
                     type="text"
@@ -710,13 +737,6 @@ export default function ShogiApp() {
                   <button type="button" onClick={loadSfen}>Load SFEN</button>
                 </div>
                 {sfenError && <p className="error">{sfenError}</p>}
-                {game.moveCount > 1 && (
-                  <ol className="kifu">
-                    {game.moveRecords().map((record, index) => (
-                      <li key={index}>{record}</li>
-                    ))}
-                  </ol>
-                )}
               </div>
             </details>
           </div>

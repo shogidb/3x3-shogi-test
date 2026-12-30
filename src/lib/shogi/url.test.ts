@@ -10,7 +10,7 @@ import { generateMoves } from "./moves";
 import { initialPosition } from "./position";
 import { serializeSfen } from "./sfen";
 import type { Position } from "./types";
-import { gameFromQuery, stateToQuery } from "./url";
+import { gameFromQuery, pageTitle, stateToQuery } from "./url";
 
 const hasKings = (position: Position): boolean => {
   const count = (color: "sente" | "gote") =>
@@ -37,6 +37,8 @@ function canonicalOf(search: string): string {
     restored.baseSfen,
     restored.game.moveRecords(),
     restored.includeSfen,
+    restored.lang,
+    restored.includeLang,
   );
 }
 
@@ -143,7 +145,13 @@ describe("canonical url query", () => {
         expect(restored.game.position).toEqual(game.position);
         expect(restored.game.moveRecords()).toEqual(kifu);
         expect(
-          stateToQuery(restored.baseSfen, restored.game.moveRecords(), restored.includeSfen),
+          stateToQuery(
+            restored.baseSfen,
+            restored.game.moveRecords(),
+            restored.includeSfen,
+            restored.lang,
+            restored.includeLang,
+          ),
         ).toBe(query);
         for (let i = 0; i < kifu.length; i += 1) {
           expect(restored.game.undo()).toBe(true);
@@ -159,5 +167,31 @@ describe("canonical url query", () => {
     expect(restored.game.moveRecords()).toEqual(["S*22"]);
     expect(restored.game.undo()).toBe(true);
     expect(canonicalOf("?kifu=9999zz+S*22")).toBe("kifu=S%2A22");
+  });
+
+  it("keeps explicit lang=ja / lang=en last and canonicalises other values", () => {
+    expect(canonicalOf("?lang=ja")).toBe("lang=ja");
+    expect(canonicalOf("?lang=en")).toBe("lang=en");
+    expect(canonicalOf("?lang=fr")).toBe("lang=en");
+    expect(canonicalOf("?kifu=S%2A22+K12+K32&lang=ja")).toBe(
+      "kifu=S%2A22+K12+K32&lang=ja",
+    );
+    expect(canonicalOf("?lang=ja&kifu=S*22+K12+K32")).toBe(
+      "kifu=S%2A22+K12+K32&lang=ja",
+    );
+    expect(canonicalOf("?kifu=S%2A22+K12+K32&lang=fr")).toBe(
+      "kifu=S%2A22+K12+K32&lang=en",
+    );
+  });
+
+  it("titles follow the shogigod format in both languages", () => {
+    expect(pageTitle([], "en")).toBe("3x3 Shogi");
+    expect(pageTitle([], "ja")).toBe("9マス将棋");
+    expect(pageTitle(["S*22", "K-12", "K-32"], "en")).toBe(
+      "S*22 K-12 K-32 - 3x3 Shogi",
+    );
+    expect(pageTitle(["S*22", "K-12", "K-32"], "ja")).toBe(
+      "S*22 K-12 K-32 - 9マス将棋",
+    );
   });
 });

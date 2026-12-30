@@ -56,10 +56,12 @@ The app is a board GUI, not a solver. It never suggests moves.
   reloading replays the moves to restore Undo and repetition history.
   `/` with no query is the default initial position and is never
   redirected; every other accepted spelling (ply-bearing SFEN, legacy
-  `kif`/`moves`, USI coordinates, rank letters, `%20` separators) is
-  replaced with the canonical query. A SFEN string can also be pasted
-  directly into the menu's SFEN input.
-- The move list (canonical compact notation) is shown in the menu.
+  `kif`/`moves`, USI coordinates, rank letters, `%20` separators, bad
+  `lang` values) is replaced with the canonical query. An explicit
+  `lang=ja` or `lang=en` is appended last and reflected in the document
+  title (`<kifu> - 9マス将棋` / `<kifu> - 3x3 Shogi`); the menu holds a
+  language switcher. A SFEN string can also be pasted directly into the
+  menu's SFEN input.
 
 Note: repetition counting starts from the position a URL or SFEN was
 loaded with.
@@ -75,7 +77,7 @@ pnpm build    # static export into out/
 
 ## Testing
 
-The engine is covered by 77 tests:
+The engine is covered by 79 tests:
 
 - Movement fixtures for every piece type (base and promoted) from all
   nine squares, for both colors, with blocking and capture cases.

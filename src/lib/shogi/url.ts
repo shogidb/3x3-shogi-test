@@ -7,10 +7,14 @@
  *   compact natural notation, e.g. `?kifu=S%2A22+K12+K32`.
  * - `?sfen=<canonical sfen>&kifu=<canonical kifu>`: moves from a custom
  *   starting position.
+ * - An explicit `lang=ja` or `lang=en` is appended last; any other value
+ *   canonicalises to `en`. Without a `lang` parameter the top page `/`
+ *   stays untouched.
  *
  * Non-canonical spellings (trailing ply, `kif`/`moves` aliases, USI
- * coordinates, rank letters, hyphens/`=`, `%20` separators, extra
- * parameters) are accepted and replaced with the canonical query.
+ * coordinates, rank letters, hyphens/`=`, `%20` separators, bad `lang`
+ * values, parameter order) are accepted and replaced with the canonical
+ * query.
  */
 
 import type { Position } from "./types";
@@ -20,11 +24,21 @@ import { encodeQueryValue, selectMove, urlKifuToken } from "./notation";
 import { initialPosition } from "./position";
 import { parseSfen, serializeSfen } from "./sfen";
 
+export type Lang = "en" | "ja";
+
 export interface QueryState {
   initial: Position;
   includeSfen: boolean;
   /** Raw accepted tokens, to be replayed through the legal move generator. */
   kifu: string[];
+  lang: Lang;
+  includeLang: boolean;
+}
+
+/** Document title in the shogigod format: `<kifu> - <game name>`. */
+export function pageTitle(kifu: readonly string[], lang: Lang): string {
+  const name = lang === "ja" ? "9マス将棋" : "3x3 Shogi";
+  return kifu.length > 0 ? `${kifu.join(" ")} - ${name}` : name;
 }
 
 function splitTokens(raw: string | null): string[] {
@@ -36,12 +50,15 @@ export function stateToQuery(
   baseSfen: string,
   kifu: string[],
   includeSfen = false,
+  lang: Lang = "en",
+  includeLang = false,
 ): string {
   const parts: string[] = [];
   if (includeSfen) parts.push(`sfen=${encodeQueryValue(baseSfen)}`);
   if (kifu.length > 0) {
     parts.push(`kifu=${encodeQueryValue(kifu.map(urlKifuToken).join(" "))}`);
   }
+  if (includeLang) parts.push(`lang=${lang}`);
   return parts.join("&");
 }
 
@@ -53,6 +70,8 @@ export function stateFromQuery(query: string): QueryState {
     initial: sfen === null ? initialPosition() : parseSfen(sfen).position,
     includeSfen: sfen !== null,
     kifu: splitTokens(rawKifu),
+    lang: params.get("lang") === "ja" ? "ja" : "en",
+    includeLang: params.has("lang"),
   };
 }
 
@@ -60,7 +79,13 @@ export function stateFromQuery(query: string): QueryState {
 export function gameFromQuery(
   query: string,
   hasKings: (position: Position) => boolean,
-): { game: Game; baseSfen: string; includeSfen: boolean } {
+): {
+  game: Game;
+  baseSfen: string;
+  includeSfen: boolean;
+  lang: Lang;
+  includeLang: boolean;
+} {
   let state: QueryState | null = null;
   try {
     state = stateFromQuery(query);
@@ -73,6 +98,8 @@ export function gameFromQuery(
       game: new Game(position),
       baseSfen: serializeSfen(position),
       includeSfen: false,
+      lang: "en",
+      includeLang: false,
     };
   }
   // Capture the starting SFEN before Game mutates `position` in place.
@@ -84,5 +111,11 @@ export function gameFromQuery(
     if (!move) continue;
     game.play(move);
   }
-  return { game, baseSfen, includeSfen: state.includeSfen };
+  return {
+    game,
+    baseSfen,
+    includeSfen: state.includeSfen,
+    lang: state.lang,
+    includeLang: state.includeLang,
+  };
 }
