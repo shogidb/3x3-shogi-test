@@ -1,5 +1,5 @@
 {
-  "name": "3x3-shogi-test",
+  "name": "3x3-shogi",
   "version": "0.0.0",
   "private": true,
   "packageManager": "pnpm@12.31.0",

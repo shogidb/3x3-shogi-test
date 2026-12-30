@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Color, PieceType } from "./types";
 import { pieceImage } from "./pieces";
 
-const BASE = "/3x3-shogi-test/pieces/";
+const BASE = "/3x3-shogi/pieces/";
 const VERSION = "?v=3";
 
 const SENTE: Record<PieceType, string> = {

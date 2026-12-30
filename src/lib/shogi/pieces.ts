@@ -151,7 +151,7 @@ export function makePiece(type: PieceType, color: Color, promoted = false): Piec
  */
 export function pieceImage(piece: Piece): string {
   const prefix = piece.color === "sente" ? "sente_" : "gote_";
-  const base = "/3x3-shogi-test/pieces/";
+  const base = "/3x3-shogi/pieces/";
   // Asset version busts cached copies when the image set is swapped.
   const version = "?v=3";
   if (piece.type === "K") {

@@ -4,7 +4,7 @@ A 3x3 shogi board app for mobile web (iPhone Safari first). Built with
 Next.js (App Router), TypeScript, and a static export served from
 GitHub Pages.
 
-**Play: https://shogigod.github.io/3x3-shogi-test/**
+**Play: https://shogigod.github.io/3x3-shogi/**
 
 ## What it is
 
@@ -88,7 +88,7 @@ The engine is covered by 54 tests:
 
 `.github/workflows/pages.yml` runs the tests, builds the static export,
 and deploys `out/` to GitHub Pages with a `basePath` of
-`/3x3-shogi-test`.
+`/3x3-shogi`.
 
 ## Piece images
 
