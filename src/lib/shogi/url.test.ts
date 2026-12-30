@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { Game } from "./game";
 import { generateMoves } from "./moves";
-import { initialPosition } from "./position";
-import { serializeSfen } from "./sfen";
+import { initialPosition, isSanSanSetup } from "./position";
+import { parseSfen, serializeSfen } from "./sfen";
 import type { Position } from "./types";
 import { gameFromQuery, pageTitle, stateToQuery } from "./url";
 
@@ -193,6 +193,16 @@ describe("canonical url query", () => {
     expect(canonicalOf("?kifu=S%2A22+K12+K32&lang=fr")).toBe(
       "kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=en",
     );
+  });
+
+  it("detects the SSPP inventory regardless of placement, captures or promotion", () => {
+    expect(isSanSanSetup(initialPosition())).toBe(true);
+    const samePiecesOtherPlacement = parseSfen("3/1S1/1kK w Psp").position;
+    expect(isSanSanSetup(samePiecesOtherPlacement)).toBe(true);
+    const extraGold = parseSfen("2k/3/K2 b SPGsp").position;
+    expect(isSanSanSetup(extraGold)).toBe(false);
+    const extraPawn = parseSfen("2k/3/K2 b 2Psp").position;
+    expect(isSanSanSetup(extraPawn)).toBe(false);
   });
 
   it("titles follow the shogigod format and name the default setup 3三将棋", () => {

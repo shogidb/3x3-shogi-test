@@ -15,6 +15,7 @@ import {
   emptyHand,
   handOf,
   initialPosition,
+  isSanSanSetup,
 } from "@/lib/shogi/position";
 import { kanjiOf, pieceImage } from "@/lib/shogi/pieces";
 import { canAddToHand, canPlaceOnBoard, editorUsed, pieceLimit } from "@/lib/shogi/editor";
@@ -189,7 +190,7 @@ export default function ShogiApp() {
       kifu,
       game.japaneseRecords(),
       lang,
-      baseSfenRef.current === serializeSfen(initialPosition()),
+      isSanSanSetup(game.position),
     );
     document.documentElement.lang = lang;
   }, [version, game, lang]);

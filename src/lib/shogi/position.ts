@@ -44,6 +44,41 @@ export function clonePosition(position: Position): Position {
   };
 }
 
+/**
+ * Does the position hold exactly the 3三将棋 (SSPP) piece inventory,
+ * counting board and both hands, ignoring placement and side to move?
+ * Promotions and captures do not change a type's total count.
+ */
+export function isSanSanSetup(position: Position): boolean {
+  const counts: Record<Color, Record<PieceType, number>> = {
+    sente: { K: 0, R: 0, B: 0, G: 0, S: 0, N: 0, L: 0, P: 0 },
+    gote: { K: 0, R: 0, B: 0, G: 0, S: 0, N: 0, L: 0, P: 0 },
+  };
+  for (const row of position.board) {
+    for (const piece of row) {
+      if (piece) counts[piece.color][piece.type] += 1;
+    }
+  }
+  for (const color of ["sente", "gote"] as const) {
+    for (const type of ["R", "B", "G", "S", "N", "L", "P"] as const) {
+      counts[color][type] += position.hands[color][type];
+    }
+  }
+  return (["sente", "gote"] as const).every((color) => {
+    const c = counts[color];
+    return (
+      c.K === 1 &&
+      c.S === 1 &&
+      c.P === 1 &&
+      c.R === 0 &&
+      c.B === 0 &&
+      c.G === 0 &&
+      c.N === 0 &&
+      c.L === 0
+    );
+  });
+}
+
 export function pieceAt(position: Position, square: Square): Piece | null {
   return position.board[square.rank - 1][square.file - 1];
 }

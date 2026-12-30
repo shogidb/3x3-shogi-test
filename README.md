@@ -64,8 +64,9 @@ The app is a board GUI, not a solver. It never suggests moves.
   explicit `?lang=ja` or `?lang=en` there is kept as-is without
   redirecting. `lang` is reflected in the document title: compact
   English kifu with `3x3 Shogi` under `lang=en`, Japanese kifu under
-  `lang=ja` (`☗2二銀☖1二玉☗3二玉 - 3三将棋` from the default 3san-shogi
-  setup, `9マス将棋` from any other starting position); the URL `kifu`
+  `lang=ja` (`☗2二銀☖1二玉☗3二玉 - 3三将棋` whenever the total piece
+  inventory is the SSPP 3san-shogi set regardless of placement, `9マス将棋`
+  otherwise); the URL `kifu`
   parameter stays in English compact notation. The menu holds a
   language switcher. A SFEN string can also be pasted directly into the menu's
   SFEN input.
@@ -84,7 +85,7 @@ pnpm build    # static export into out/
 
 ## Testing
 
-The engine is covered by 83 tests:
+The engine is covered by 84 tests:
 
 - Movement fixtures for every piece type (base and promoted) from all
   nine squares, for both colors, with blocking and capture cases.
