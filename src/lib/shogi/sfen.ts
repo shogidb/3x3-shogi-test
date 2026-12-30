@@ -4,8 +4,9 @@
  * Board field: ranks 1..3 top to bottom, files 3..1 left to right
  * (file 1 is the rightmost). Uppercase letters are sente pieces, lowercase
  * gote. `+` marks promoted pieces. Hands list pieces in the canonical
- * RBGSNLP order, sente first then gote. The trailing ply count may be
- * omitted, in which case it defaults to 1.
+ * RBGSNLP order, sente first then gote. The canonical SFEN has no trailing
+ * ply count; an optional ply field is accepted on input (e.g. pasted USI)
+ * and ignored, so a URL carrying one redirects to the ply-free form.
  */
 
 import {
@@ -21,7 +22,7 @@ import { emptyBoard, emptyHand } from "./position";
 
 const HAND_ORDER: Array<Exclude<PieceType, "K">> = ["R", "B", "G", "S", "N", "L", "P"];
 
-export function serializeSfen(position: Position, moveCount: number): string {
+export function serializeSfen(position: Position): string {
   const boardField = position.board
     .map((row) => {
       let field = "";
@@ -49,7 +50,7 @@ export function serializeSfen(position: Position, moveCount: number): string {
     serializeHand(position.hands.gote, false);
   const handField = handParts === "" ? "-" : handParts;
   const turnField = position.turn === "sente" ? "b" : "w";
-  return `${boardField} ${turnField} ${handField} ${moveCount}`;
+  return `${boardField} ${turnField} ${handField}`;
 }
 
 function serializeHand(hand: Hand, upper: boolean): string {
@@ -66,7 +67,6 @@ function serializeHand(hand: Hand, upper: boolean): string {
 
 export interface ParsedSfen {
   position: Position;
-  moveCount: number;
 }
 
 export function parseSfen(sfen: string): ParsedSfen {
@@ -135,10 +135,12 @@ export function parseSfen(sfen: string): ParsedSfen {
     count = 1;
   }
 
-  const moveCount = countField === undefined ? 1 : Number(countField);
-  if (!Number.isInteger(moveCount) || moveCount < 1) {
-    throw new Error(`invalid SFEN move count: ${countField}`);
+  if (countField !== undefined) {
+    const moveCount = Number(countField);
+    if (!Number.isInteger(moveCount) || moveCount < 1) {
+      throw new Error(`invalid SFEN move count: ${countField}`);
+    }
   }
 
-  return { position: { board, hands, turn }, moveCount };
+  return { position: { board, hands, turn } };
 }

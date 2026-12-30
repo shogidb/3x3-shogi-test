@@ -50,12 +50,16 @@ The app is a board GUI, not a solver. It never suggests moves.
   4 lances, 18 pawns), so one side may use both rooks if the other uses
   none. Kings are limited to one per side and can only be placed on the
   board; each side needs exactly one king.
-- The URL query stores both `sfen` (the starting position and ply) and
-  `kif` (a space-separated KIF-format move list, e.g. `S*2b 2b3a`), so
-  copying the URL shares the whole game and reloading replays the moves
-  to restore Undo and repetition history. A SFEN string can also be
-  pasted directly into the menu's SFEN input.
-- The move list (KIF-style) is shown in the menu.
+- The URL query stores a canonical `sfen` (starting position, no trailing
+  ply) and/or a canonical `kifu` (compact natural notation, e.g.
+  `?kifu=S%2A22+K12+K32`), so copying the URL shares the whole game and
+  reloading replays the moves to restore Undo and repetition history.
+  `/` with no query is the default initial position and is never
+  redirected; every other accepted spelling (ply-bearing SFEN, legacy
+  `kif`/`moves`, USI coordinates, rank letters, `%20` separators) is
+  replaced with the canonical query. A SFEN string can also be pasted
+  directly into the menu's SFEN input.
+- The move list (canonical compact notation) is shown in the menu.
 
 Note: repetition counting starts from the position a URL or SFEN was
 loaded with.
@@ -71,7 +75,7 @@ pnpm build    # static export into out/
 
 ## Testing
 
-The engine is covered by 54 tests:
+The engine is covered by 77 tests:
 
 - Movement fixtures for every piece type (base and promoted) from all
   nine squares, for both colors, with blocking and capture cases.
@@ -81,8 +85,8 @@ The engine is covered by 54 tests:
   (depth 1–4: 14 / 135 / 936 / 5385).
 - Mate, stalemate, sennichite, and perpetual-check fixtures.
 - State transitions with exact undo restoration.
-- SFEN and URL-query roundtrip property tests (fast-check, 200 runs
-  each) over random legal playouts.
+- Canonical kifu notation fixtures and SFEN / canonical URL-query
+  roundtrip property tests (fast-check) over random legal playouts.
 
 ## Deployment
 

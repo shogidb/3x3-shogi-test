@@ -14,6 +14,7 @@ import {
   undoMove,
 } from "./position";
 import { generateMoves, isCheckmate, isStalemate } from "./moves";
+import { canonicalKifuToken } from "./notation";
 
 export type Outcome =
   | { result: "in-progress" }
@@ -34,6 +35,8 @@ interface HistoryEntry {
   givesCheck: boolean;
   /** Color that made the move. */
   mover: Color;
+  /** Canonical compact kifu token, computed before the move was applied. */
+  canonical: string;
 }
 
 /** How many occurrences of one position trigger sennichite. */
@@ -47,13 +50,9 @@ export class Game {
   private redoStack: Move[] = [];
   /** Repetition key of the starting position, captured before any move. */
   private readonly startKey: string;
-  /** Ply count carried over from a shared position (URL restore). */
-  private readonly startPly: number;
-
-  constructor(position = initialPosition(), startPly = 1) {
+  constructor(position = initialPosition()) {
     this.position = position;
     this.startKey = repetitionKey(position);
-    this.startPly = startPly;
   }
 
   private keys(): string[] {
@@ -72,13 +71,14 @@ export class Game {
     }
     this.redoStack = [];
     const mover = this.position.turn;
+    const canonical = canonicalKifuToken(this.position, move, generateMoves(this.position));
     const undo = applyMove(this.position, move);
     const givesCheck = isInCheck(this.position, this.position.turn);
     const key = repetitionKey(this.position);
 
     const keys = this.keys();
     const occurrences = keys.filter((k) => k === key).length;
-    this.history.push({ undo, key, givesCheck, mover });
+    this.history.push({ undo, key, givesCheck, mover, canonical });
 
     if (isCheckmate(this.position)) {
       this.outcome = { result: "checkmate", winner: mover };
@@ -130,7 +130,7 @@ export class Game {
     if (!move) return false;
     const remaining = [...this.redoStack];
     const legal = generateMoves(this.position).some(
-      (candidate) => kifMove(candidate) === kifMove(move),
+      (candidate) => usiMove(candidate) === usiMove(move),
     );
     if (!legal) {
       this.redoStack = [];
@@ -142,14 +142,14 @@ export class Game {
     return true;
   }
 
-  /** Number of moves played, including any plies from a shared position. */
+  /** Number of plies from the starting position plus one. */
   get moveCount(): number {
-    return this.startPly + this.history.length;
+    return 1 + this.history.length;
   }
 
-  /** KIF-style move records for the kifu display and URL `kif` parameter. */
+  /** Canonical compact kifu tokens for display and the URL `kifu` parameter. */
   moveRecords(): string[] {
-    return this.history.map((entry) => kifMove(entry.undo.move));
+    return this.history.map((entry) => entry.canonical);
   }
 }
 
@@ -162,14 +162,6 @@ function usiSquare(square: { file: number; rank: number }): string {
 export function usiMove(move: Move): string {
   if (move.kind === "drop") {
     return `00${usiSquare(move.to)}${move.pieceType}`;
-  }
-  return `${usiSquare(move.from)}${usiSquare(move.to)}${move.promote ? "+" : ""}`;
-}
-
-/** KIF-style move string (drops as `<piece>*<to>`). */
-export function kifMove(move: Move): string {
-  if (move.kind === "drop") {
-    return `${move.pieceType}*${usiSquare(move.to)}`;
   }
   return `${usiSquare(move.from)}${usiSquare(move.to)}${move.promote ? "+" : ""}`;
 }

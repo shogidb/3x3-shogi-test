@@ -23,11 +23,8 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** Play a random legal playout and return the final position + ply count. */
-function randomPosition(seed: number, plies: number): {
-  position: Position;
-  moveCount: number;
-} {
+/** Play a random legal playout and return the final position. */
+function randomPosition(seed: number, plies: number): Position {
   const game = new Game();
   const random = mulberry32(seed);
   for (let ply = 0; ply < plies; ply += 1) {
@@ -37,25 +34,26 @@ function randomPosition(seed: number, plies: number): {
     const move: Move = moves[Math.floor(random() * moves.length)];
     game.play(move);
   }
-  return { position: clonePosition(game.position), moveCount: game.moveCount };
+  return clonePosition(game.position);
 }
 
 describe("sfen", () => {
-  it("serializes the default initial position", () => {
-    expect(serializeSfen(initialPosition(), 1)).toBe("2k/3/K2 b SPsp 1");
+  it("serializes the default initial position without a trailing ply", () => {
+    expect(serializeSfen(initialPosition())).toBe("2k/3/K2 b SPsp");
   });
 
-  it("parses the default initial position back", () => {
-    const parsed = parseSfen("2k/3/K2 b SPsp 1");
-    expect(parsed.position).toEqual(initialPosition());
-    expect(parsed.moveCount).toBe(1);
-  });
-
-  it("accepts SFEN without the trailing ply count and assumes 1", () => {
+  it("parses the canonical default initial position back", () => {
     const parsed = parseSfen("2k/3/K2 b SPsp");
     expect(parsed.position).toEqual(initialPosition());
-    expect(parsed.moveCount).toBe(1);
-    expect(parseSfen("2k/3/K2 b -").moveCount).toBe(1);
+    expect(parseSfen("2k/3/K2 b -").position.board).toEqual(initialPosition().board);
+  });
+
+  it("accepts a trailing ply count on input but canonical form omits it", () => {
+    expect(parseSfen("2k/3/K2 b SPsp 1").position).toEqual(initialPosition());
+    expect(parseSfen("2k/3/K2 b SPsp 17").position).toEqual(initialPosition());
+    expect(serializeSfen(parseSfen("2k/3/K2 b SPsp 17").position)).toBe(
+      "2k/3/K2 b SPsp",
+    );
   });
 
   it("rejects ply 0", () => {
@@ -67,12 +65,10 @@ describe("sfen", () => {
       fc.integer({ min: 1, max: 100000 }),
       fc.integer({ min: 1, max: 12 }),
       (seed, plies) => {
-        const { position, moveCount } = randomPosition(seed, plies);
-        const sfen = serializeSfen(position, moveCount);
-        const parsed = parseSfen(sfen);
-        expect(parsed.position).toEqual(position);
-        expect(parsed.moveCount).toBe(moveCount);
-        expect(serializeSfen(parsed.position, parsed.moveCount)).toBe(sfen);
+        const position = randomPosition(seed, plies);
+        const sfen = serializeSfen(position);
+        expect(parseSfen(sfen).position).toEqual(position);
+        expect(serializeSfen(parseSfen(sfen).position)).toBe(sfen);
       },
     );
     fc.assert(property, { numRuns: 200 });

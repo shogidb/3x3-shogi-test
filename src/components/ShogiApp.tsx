@@ -56,15 +56,24 @@ function hasKings(position: Position): boolean {
 }
 
 export default function ShogiApp() {
-  const restoredRef = useRef<{ game: Game; baseSfen: string } | null>(null);
+  const restoredRef = useRef<{
+    game: Game;
+    baseSfen: string;
+    includeSfen: boolean;
+  } | null>(null);
   if (restoredRef.current === null) {
     restoredRef.current =
       typeof window === "undefined"
-        ? { game: new Game(), baseSfen: serializeSfen(new Game().position, 1) }
+        ? {
+            game: new Game(),
+            baseSfen: serializeSfen(initialPosition()),
+            includeSfen: false,
+          }
         : gameFromQuery(window.location.search, hasKings);
   }
   const gameRef = useRef<Game>(restoredRef.current.game);
   const baseSfenRef = useRef<string>(restoredRef.current.baseSfen);
+  const includeSfenRef = useRef<boolean>(restoredRef.current.includeSfen);
   const game = gameRef.current;
   const [version, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
@@ -151,13 +160,21 @@ export default function ShogiApp() {
   const position = game.position;
   const turn = position.turn;
 
-  // Persist the starting position and the full kifu in the URL, so a reload
-  // can replay the moves and restore the undo history. The state is mutated
-  // in place, so the version counter drives the effect.
+  // Canonicalise the URL on load and persist the starting position and the
+  // full kifu as moves are played. The top page (no query) stays untouched;
+  // every other accepted spelling redirects to the canonical query. The
+  // Game is mutated in place, so the version counter drives the effect.
   useEffect(() => {
     if (typeof window === "undefined" || version < 0) return;
-    const query = stateToQuery(baseSfenRef.current, game.moveRecords());
-    window.history.replaceState(null, "", `?${query}`);
+    const query = stateToQuery(
+      baseSfenRef.current,
+      game.moveRecords(),
+      includeSfenRef.current,
+    );
+    const target = query === "" ? "" : `?${query}`;
+    if (window.location.search !== target) {
+      window.history.replaceState(null, "", `${window.location.pathname}${target}`);
+    }
   }, [version, game]);
 
   const legalMoves = editing ? [] : game.legalMoves();
@@ -270,8 +287,9 @@ export default function ShogiApp() {
       hands: cloneHands(editorHands),
       turn: "sente",
     };
-    baseSfenRef.current = serializeSfen(position, 1);
-    gameRef.current = new Game(position, 1);
+    baseSfenRef.current = serializeSfen(position);
+    includeSfenRef.current = true;
+    gameRef.current = new Game(position);
     setEditing(false);
     setSelected(null);
     bump();
@@ -284,8 +302,9 @@ export default function ShogiApp() {
         setSfenError("The position needs exactly one king per side.");
         return;
       }
-      baseSfenRef.current = serializeSfen(parsed.position, parsed.moveCount);
-      gameRef.current = new Game(parsed.position, parsed.moveCount);
+      baseSfenRef.current = serializeSfen(parsed.position);
+      includeSfenRef.current = true;
+      gameRef.current = new Game(parsed.position);
       setSfenError("");
       setSelected(null);
       bump();

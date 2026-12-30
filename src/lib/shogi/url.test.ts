@@ -1,6 +1,6 @@
 /**
- * URL persistence fixtures: the starting position (`sfen`) plus the move
- * list (`kifu`) must rebuild a full Game with a working undo history.
+ * Canonical URL query fixtures: ply-free SFEN, natural compact `kifu`,
+ * redirect of every non-canonical spelling, and full undo restoration.
  */
 
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import { generateMoves } from "./moves";
 import { initialPosition } from "./position";
 import { serializeSfen } from "./sfen";
 import type { Position } from "./types";
-import { gameFromQuery, stateFromQuery, stateToQuery } from "./url";
+import { gameFromQuery, stateToQuery } from "./url";
 
 const hasKings = (position: Position): boolean => {
   const count = (color: "sente" | "gote") =>
@@ -30,37 +30,89 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-describe("url query", () => {
-  it("encodes only sfen when no moves have been played", () => {
-    const query = stateToQuery("2k/3/K2 b SPsp 1", []);
-    expect(query).toBe("sfen=2k%2F3%2FK2+b+SPsp+1");
-    expect(stateToQuery("2k/3/K2 b SPsp 1", ["S*2b", "2b2a+"])).toBe(
-      "sfen=2k%2F3%2FK2+b+SPsp+1&kif=S*2b+2b2a%2B",
-    );
-    expect(stateFromQuery(query)).toEqual({
-      initial: { position: initialPosition(), moveCount: 1 },
-      kifu: [],
-    });
-    const restored = gameFromQuery(query, hasKings);
+/** Canonical query for the state restored from `search` (with leading `?`). */
+function canonicalOf(search: string): string {
+  const restored = gameFromQuery(search, hasKings);
+  return stateToQuery(
+    restored.baseSfen,
+    restored.game.moveRecords(),
+    restored.includeSfen,
+  );
+}
+
+describe("canonical url query", () => {
+  it("leaves the top page untouched (no query, no redirect)", () => {
+    expect(canonicalOf("")).toBe("");
+    const restored = gameFromQuery("", hasKings);
     expect(restored.game.position).toEqual(initialPosition());
     expect(restored.game.undo()).toBe(false);
   });
 
+  it("takes the natural kifu notation as canonical", () => {
+    const canonical = "kifu=S%2A22+K12+K32";
+    const restored = gameFromQuery(`?${canonical}`, hasKings);
+    expect(restored.includeSfen).toBe(false);
+    expect(restored.game.moveRecords()).toEqual(["S*22", "K-12", "K-32"]);
+    expect(restored.game.moveCount).toBe(4);
+    expect(canonicalOf(`?${canonical}`)).toBe(canonical);
+  });
+
+  it("canonicalises ply-bearing SFEN by dropping the trailing ply", () => {
+    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp+1")).toBe(
+      "sfen=2k%2F3%2FK2+b+SPsp",
+    );
+    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp+17")).toBe(
+      "sfen=2k%2F3%2FK2+b+SPsp",
+    );
+    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp")).toBe(
+      "sfen=2k%2F3%2FK2+b+SPsp",
+    );
+  });
+
+  it("redirects legacy kif, USI coordinates, rank letters, and %20 spaces", () => {
+    const target = "kifu=S%2A22+K12+K32";
+    for (const search of [
+      "?kif=S*22+K12+K32",
+      "?moves=S*22+K12+K32",
+      "?kifu=S*22%20K12%20K32",
+      "?kifu=S*2b+K1a1b+K3c3b",
+      "?kifu=S*2b+K1112+K3332",
+      "?kifu=S*22+K11-12+K33-32",
+      "?kifu=S*22,K12,K32",
+    ]) {
+      expect(canonicalOf(search), search).toBe(target);
+    }
+  });
+
+  it("canonicalises non-canonical SFEN spellings and parameter order", () => {
+    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+PsSp")).toBe(
+      "sfen=2k%2F3%2FK2+b+SPsp",
+    );
+    expect(
+      canonicalOf("?kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp"),
+    ).toBe("sfen=2k%2F3%2FK2+b+SPsp&kifu=S%2A22+K12+K32");
+  });
+
+  it("falls back to the top page for an invalid SFEN", () => {
+    expect(canonicalOf("?sfen=not-a-position")).toBe("");
+    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp+0")).toBe("");
+  });
+
   it("restores the full undo history from sfen + kifu", () => {
     const game = new Game();
-    for (const usi of ["S*2b", "S*2b", "P*2b"]) {
+    for (const token of ["S*22", "K-12", "P*22"]) {
       const move = generateMoves(game.position).find((m) =>
         m.kind === "drop" &&
-        `${m.pieceType}*${m.to.file}${String.fromCharCode(96 + m.to.rank)}` === usi,
+        `${m.pieceType}*${m.to.file}${m.to.rank}` === token,
       );
       if (move) game.play(move);
     }
-    const baseSfen = serializeSfen(initialPosition(), 1);
+    const baseSfen = serializeSfen(initialPosition());
     const kifu = game.moveRecords();
     expect(kifu.length).toBeGreaterThan(0);
 
-    const query = stateToQuery(baseSfen, kifu);
-    const restored = gameFromQuery(query, hasKings);
+    const query = stateToQuery(baseSfen, kifu, true);
+    const restored = gameFromQuery(`?${query}`, hasKings);
     expect(restored.baseSfen).toBe(baseSfen);
     expect(restored.game.position).toEqual(game.position);
     expect(restored.game.moveRecords()).toEqual(kifu);
@@ -71,7 +123,7 @@ describe("url query", () => {
     expect(restored.game.undo()).toBe(false);
   });
 
-  it("roundtrips random playouts with complete undo restoration", () => {
+  it("roundtrips random playouts through canonical queries with undo restoration", () => {
     const property = fc.property(
       fc.integer({ min: 1, max: 100000 }),
       fc.integer({ min: 1, max: 10 }),
@@ -84,11 +136,15 @@ describe("url query", () => {
           if (moves.length === 0) break;
           game.play(moves[Math.floor(random() * moves.length)]);
         }
+        const baseSfen = serializeSfen(initialPosition());
         const kifu = game.moveRecords();
-        const query = stateToQuery("2k/3/K2 b SPsp 1", kifu);
-        const restored = gameFromQuery(query, hasKings);
+        const query = stateToQuery(baseSfen, kifu);
+        const restored = gameFromQuery(query === "" ? "" : `?${query}`, hasKings);
         expect(restored.game.position).toEqual(game.position);
         expect(restored.game.moveRecords()).toEqual(kifu);
+        expect(
+          stateToQuery(restored.baseSfen, restored.game.moveRecords(), restored.includeSfen),
+        ).toBe(query);
         for (let i = 0; i < kifu.length; i += 1) {
           expect(restored.game.undo()).toBe(true);
         }
@@ -98,15 +154,10 @@ describe("url query", () => {
     fc.assert(property, { numRuns: 100 });
   });
 
-  it("ignores unparseable kifu entries instead of crashing", () => {
-    const query = "sfen=2k%2F3%2FK2+b+SPsp+1&kif=9999zz+S*2b";
-    const restored = gameFromQuery(query, hasKings);
-    expect(restored.game.moveRecords()).toEqual(["S*2b"]);
+  it("skips unparseable kifu entries and redirects to the played prefix", () => {
+    const restored = gameFromQuery("?kifu=9999zz+S*22", hasKings);
+    expect(restored.game.moveRecords()).toEqual(["S*22"]);
     expect(restored.game.undo()).toBe(true);
-  });
-
-  it("returns null for a query without state", () => {
-    expect(stateFromQuery("")).toBeNull();
-    expect(stateFromQuery("other=1")).toBeNull();
+    expect(canonicalOf("?kifu=9999zz+S*22")).toBe("kifu=S%2A22");
   });
 });
