@@ -107,8 +107,9 @@ export default function ShogiApp() {
   const [sfenError, setSfenError] = useState("");
   const boardRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<HTMLElement>(null);
-  const menuRef = useRef<HTMLDetailsElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [menuTick, setMenuTick] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Recompute the board size from the remaining viewport height whenever
   // the menu (or any other chrome) changes size, so expanding the menu
@@ -194,6 +195,34 @@ export default function ShogiApp() {
     );
     document.documentElement.lang = lang;
   }, [version, game, lang]);
+
+  // Align hand pieces toward each side's own left with a small margin; only
+  // when they cannot all fit do they spread evenly with a slight overlap.
+  useEffect(() => {
+    const update = () => {
+      for (const hand of document.querySelectorAll<HTMLElement>(
+        ".hand:not(.editor-hand)",
+      )) {
+        const style = getComputedStyle(hand);
+        const avail =
+          hand.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight);
+        const pieces = [...hand.querySelectorAll<HTMLElement>(":scope > .hand-piece")];
+        const total = pieces.reduce((sum, el) => sum + el.offsetWidth, 0);
+        const overflow = total > avail + 0.5;
+        hand.classList.toggle("overflow", overflow);
+        const overlap =
+          overflow && pieces.length > 1
+            ? Math.ceil((total - avail) / (pieces.length - 1) + 2)
+            : 0;
+        hand.style.setProperty("--hand-overlap", `${overlap}px`);
+      }
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [version, editing, game, mirrored]);
 
   const legalMoves = editing ? [] : game.legalMoves();
 
@@ -496,7 +525,7 @@ export default function ShogiApp() {
     const hand = handOf(position, color);
     const mine = inGame && color === turn;
     return (
-      <div className="hand">
+      <div className={`hand${color === "gote" ? " gote" : ""}`}>
         {HAND_ORDER.flatMap((type) => {
           const count = hand[type];
           const isSelected =
@@ -633,8 +662,10 @@ export default function ShogiApp() {
       ref={appRef}
       className="app"
       onClick={(event) => {
-        // Tapping outside the board cells and hand pieces clears selection.
+        // Tapping outside the menu closes it; tapping outside the board
+        // cells and hand pieces clears the selection.
         const target = event.target as HTMLElement;
+        if (menuOpen && !target.closest(".menu")) setMenuOpen(false);
         if (target.closest(".cell, .hand-piece, .menu, .dialog")) return;
         setSelected(null);
       }}
@@ -707,21 +738,25 @@ export default function ShogiApp() {
                 </svg>
               </button>
             </div>
-            <details
-              className="menu"
-              ref={menuRef}
-              onToggle={() => setMenuTick((t) => t + 1)}
-            >
-              <summary aria-label="Menu">
+            <div className="menu" ref={menuRef}>
+              <button
+                type="button"
+                className="menu-toggle"
+                aria-label="Menu"
+                aria-expanded={menuOpen}
+                onClick={() => {
+                  setMenuOpen((open) => !open);
+                  setMenuTick((t) => t + 1);
+                }}
+              >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M3 6h18M3 12h18M3 18h18" />
                 </svg>
-              </summary>
-              <div className="menu-body">
-                <div className="lang-row">
-                  <label htmlFor="lang-switcher">{lang === "ja" ? "言語" : "Language"}</label>
+              </button>
+              {menuOpen && (
+                <div className="menu-body">
                   <select
-                    id="lang-switcher"
+                    className="lang-select"
                     aria-label="Language"
                     value={lang}
                     onChange={(event) => {
@@ -732,19 +767,19 @@ export default function ShogiApp() {
                     <option value="en">English</option>
                     <option value="ja">日本語</option>
                   </select>
+                  <div className="sfen-row">
+                    <input
+                      type="text"
+                      value={sfenInput}
+                      placeholder="Paste SFEN here"
+                      onChange={(event) => setSfenInput(event.target.value)}
+                    />
+                    <button type="button" onClick={loadSfen}>Load SFEN</button>
+                  </div>
+                  {sfenError && <p className="error">{sfenError}</p>}
                 </div>
-                <div className="sfen-row">
-                  <input
-                    type="text"
-                    value={sfenInput}
-                    placeholder="Paste SFEN here"
-                    onChange={(event) => setSfenInput(event.target.value)}
-                  />
-                  <button type="button" onClick={loadSfen}>Load SFEN</button>
-                </div>
-                {sfenError && <p className="error">{sfenError}</p>}
-              </div>
-            </details>
+              )}
+            </div>
           </div>
 
           {promotion && (() => {
