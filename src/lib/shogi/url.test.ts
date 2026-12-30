@@ -195,14 +195,18 @@ describe("canonical url query", () => {
     );
   });
 
-  it("titles follow the shogigod format in both languages", () => {
-    expect(pageTitle([], [], "en")).toBe("3x3 Shogi");
-    expect(pageTitle([], [], "ja")).toBe("9マス将棋");
-    expect(pageTitle(["S*22", "K-12", "K-32"], ["☗2二銀", "☖1二玉", "☗3二玉"], "en")).toBe(
-      "S*22 K-12 K-32 - 3x3 Shogi",
-    );
-    expect(pageTitle(["S*22", "K-12", "K-32"], ["☗2二銀", "☖1二玉", "☗3二玉"], "ja")).toBe(
-      "☗2二銀☖1二玉☗3二玉 - 9マス将棋",
-    );
+  it("titles follow the shogigod format and name the default setup 3三将棋", () => {
+    expect(pageTitle([], [], "en", true)).toBe("3x3 Shogi");
+    expect(pageTitle([], [], "ja", true)).toBe("3三将棋");
+    expect(pageTitle([], [], "ja", false)).toBe("9マス将棋");
+    expect(
+      pageTitle(["S*22", "K-12", "K-32"], ["☗2二銀", "☖1二玉", "☗3二玉"], "en", true),
+    ).toBe("S*22 K-12 K-32 - 3x3 Shogi");
+    expect(
+      pageTitle(["S*22", "K-12", "K-32"], ["☗2二銀", "☖1二玉", "☗3二玉"], "ja", true),
+    ).toBe("☗2二銀☖1二玉☗3二玉 - 3三将棋");
+    expect(
+      pageTitle(["S*22"], ["☗2二銀"], "ja", false),
+    ).toBe("☗2二銀 - 9マス将棋");
   });
 });

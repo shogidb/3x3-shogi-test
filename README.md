@@ -63,8 +63,9 @@ The app is a board GUI, not a solver. It never suggests moves.
   there. On the top page `/` there is no query and no redirect; an
   explicit `?lang=ja` or `?lang=en` there is kept as-is without
   redirecting. `lang` is reflected in the document title: compact
-  English kifu with `3x3 Shogi` under `lang=en`, Japanese kifu
-  (`☗2二銀☖1二玉☗3二玉 - 9マス将棋`) under `lang=ja`; the URL `kifu`
+  English kifu with `3x3 Shogi` under `lang=en`, Japanese kifu under
+  `lang=ja` (`☗2二銀☖1二玉☗3二玉 - 3三将棋` from the default 3san-shogi
+  setup, `9マス将棋` from any other starting position); the URL `kifu`
   parameter stays in English compact notation. The menu holds a
   language switcher. A SFEN string can also be pasted directly into the menu's
   SFEN input.

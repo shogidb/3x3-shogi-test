@@ -46,8 +46,16 @@ export function pageTitle(
   kifu: readonly string[],
   japaneseKifu: readonly string[],
   lang: Lang,
+  isDefaultSetup: boolean,
 ): string {
-  const name = lang === "ja" ? "9マス将棋" : "3x3 Shogi";
+  // The default initial setup is the classic 3san-shogi subset; any other
+  // starting position is a general 9-masu shogi position.
+  const name =
+    lang === "ja"
+      ? isDefaultSetup
+        ? "3三将棋"
+        : "9マス将棋"
+      : "3x3 Shogi";
   const text = lang === "ja" ? japaneseKifu.join("") : kifu.join(" ");
   return text ? `${text} - ${name}` : name;
 }

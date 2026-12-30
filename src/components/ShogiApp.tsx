@@ -185,7 +185,12 @@ export default function ShogiApp() {
     if (window.location.search !== target) {
       window.history.replaceState(null, "", `${window.location.pathname}${target}`);
     }
-    document.title = pageTitle(kifu, game.japaneseRecords(), lang);
+    document.title = pageTitle(
+      kifu,
+      game.japaneseRecords(),
+      lang,
+      baseSfenRef.current === serializeSfen(initialPosition()),
+    );
     document.documentElement.lang = lang;
   }, [version, game, lang]);
 
