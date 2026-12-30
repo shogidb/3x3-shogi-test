@@ -5,11 +5,11 @@
  * - `?sfen=<canonical sfen>`: a starting position, with no trailing ply.
  * - `?kifu=<canonical kifu>`: moves from the default initial position in
  *   compact natural notation, e.g. `?kifu=S%2A22+K12+K32`.
- * - `?sfen=<canonical sfen>&kifu=<canonical kifu>`: moves from a custom
- *   starting position.
- * - An explicit `lang=ja` or `lang=en` is appended last; any other value
- *   canonicalises to `en`. Without a `lang` parameter the top page `/`
- *   stays untouched.
+ * - `?kifu=<canonical kifu>&sfen=<canonical sfen>`: moves from a custom
+ *   starting position. `kifu` always precedes `sfen`, and an explicit
+ *   `lang=ja` or `lang=en` comes last; any other `lang` value
+ *   canonicalises to `en`. Without any parameter the top page `/` stays
+ *   untouched.
  *
  * Non-canonical spellings (trailing ply, `kif`/`moves` aliases, USI
  * coordinates, rank letters, hyphens/`=`, `%20` separators, bad `lang`
@@ -54,10 +54,10 @@ export function stateToQuery(
   includeLang = false,
 ): string {
   const parts: string[] = [];
-  if (includeSfen) parts.push(`sfen=${encodeQueryValue(baseSfen)}`);
   if (kifu.length > 0) {
     parts.push(`kifu=${encodeQueryValue(kifu.map(urlKifuToken).join(" "))}`);
   }
+  if (includeSfen) parts.push(`sfen=${encodeQueryValue(baseSfen)}`);
   if (includeLang) parts.push(`lang=${lang}`);
   return parts.join("&");
 }

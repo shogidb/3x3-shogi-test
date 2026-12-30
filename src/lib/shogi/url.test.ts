@@ -92,7 +92,14 @@ describe("canonical url query", () => {
     );
     expect(
       canonicalOf("?kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp"),
-    ).toBe("sfen=2k%2F3%2FK2+b+SPsp&kifu=S%2A22+K12+K32");
+    ).toBe("kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp");
+    // kifu always precedes sfen, even when sfen was given first.
+    expect(
+      canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp&kifu=S%2A22+K12+K32"),
+    ).toBe("kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp");
+    expect(
+      canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp&kifu=S%2A22+K12+K32&lang=ja"),
+    ).toBe("kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=ja");
   });
 
   it("falls back to the top page for an invalid SFEN", () => {
