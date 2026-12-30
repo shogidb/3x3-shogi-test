@@ -50,29 +50,30 @@ describe("canonical url query", () => {
     expect(restored.game.undo()).toBe(false);
   });
 
-  it("takes the natural kifu notation as canonical", () => {
-    const canonical = "kifu=S%2A22+K12+K32";
+  it("takes the natural kifu notation as canonical, pinning sfen and lang", () => {
+    const canonical =
+      "kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=en";
     const restored = gameFromQuery(`?${canonical}`, hasKings);
-    expect(restored.includeSfen).toBe(false);
     expect(restored.game.moveRecords()).toEqual(["S*22", "K-12", "K-32"]);
     expect(restored.game.moveCount).toBe(4);
     expect(canonicalOf(`?${canonical}`)).toBe(canonical);
+    // Bare kifu (implicit default initial position) redirects to the
+    // explicit sfen + lang form.
+    expect(canonicalOf("?kifu=S%2A22+K12+K32")).toBe(canonical);
   });
 
-  it("canonicalises ply-bearing SFEN by dropping the trailing ply", () => {
-    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp+1")).toBe(
-      "sfen=2k%2F3%2FK2+b+SPsp",
-    );
-    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp+17")).toBe(
-      "sfen=2k%2F3%2FK2+b+SPsp",
-    );
-    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp")).toBe(
-      "sfen=2k%2F3%2FK2+b+SPsp",
+  it("canonicalises ply-bearing SFEN by dropping the trailing ply and forcing lang", () => {
+    const target = "sfen=2k%2F3%2FK2+b+SPsp&lang=en";
+    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp+1")).toBe(target);
+    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp+17")).toBe(target);
+    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp")).toBe(target);
+    expect(canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp&lang=ja")).toBe(
+      "sfen=2k%2F3%2FK2+b+SPsp&lang=ja",
     );
   });
 
   it("redirects legacy kif, USI coordinates, rank letters, and %20 spaces", () => {
-    const target = "kifu=S%2A22+K12+K32";
+    const target = "kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=en";
     for (const search of [
       "?kif=S*22+K12+K32",
       "?moves=S*22+K12+K32",
@@ -88,15 +89,16 @@ describe("canonical url query", () => {
 
   it("canonicalises non-canonical SFEN spellings and parameter order", () => {
     expect(canonicalOf("?sfen=2k%2F3%2FK2+b+PsSp")).toBe(
-      "sfen=2k%2F3%2FK2+b+SPsp",
+      "sfen=2k%2F3%2FK2+b+SPsp&lang=en",
     );
     expect(
       canonicalOf("?kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp"),
-    ).toBe("kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp");
-    // kifu always precedes sfen, even when sfen was given first.
+    ).toBe("kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=en");
+    // kifu always precedes sfen, and sfen + lang are forced even when
+    // the kifu starts from the default position.
     expect(
       canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp&kifu=S%2A22+K12+K32"),
-    ).toBe("kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp");
+    ).toBe("kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=en");
     expect(
       canonicalOf("?sfen=2k%2F3%2FK2+b+SPsp&kifu=S%2A22+K12+K32&lang=ja"),
     ).toBe("kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=ja");
@@ -173,7 +175,9 @@ describe("canonical url query", () => {
     const restored = gameFromQuery("?kifu=9999zz+S*22", hasKings);
     expect(restored.game.moveRecords()).toEqual(["S*22"]);
     expect(restored.game.undo()).toBe(true);
-    expect(canonicalOf("?kifu=9999zz+S*22")).toBe("kifu=S%2A22");
+    expect(canonicalOf("?kifu=9999zz+S*22")).toBe(
+      "kifu=S%2A22&sfen=2k%2F3%2FK2+b+SPsp&lang=en",
+    );
   });
 
   it("keeps explicit lang=ja / lang=en last and canonicalises other values", () => {
@@ -181,24 +185,24 @@ describe("canonical url query", () => {
     expect(canonicalOf("?lang=en")).toBe("lang=en");
     expect(canonicalOf("?lang=fr")).toBe("lang=en");
     expect(canonicalOf("?kifu=S%2A22+K12+K32&lang=ja")).toBe(
-      "kifu=S%2A22+K12+K32&lang=ja",
+      "kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=ja",
     );
     expect(canonicalOf("?lang=ja&kifu=S*22+K12+K32")).toBe(
-      "kifu=S%2A22+K12+K32&lang=ja",
+      "kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=ja",
     );
     expect(canonicalOf("?kifu=S%2A22+K12+K32&lang=fr")).toBe(
-      "kifu=S%2A22+K12+K32&lang=en",
+      "kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=en",
     );
   });
 
   it("titles follow the shogigod format in both languages", () => {
-    expect(pageTitle([], "en")).toBe("3x3 Shogi");
-    expect(pageTitle([], "ja")).toBe("9マス将棋");
-    expect(pageTitle(["S*22", "K-12", "K-32"], "en")).toBe(
+    expect(pageTitle([], [], "en")).toBe("3x3 Shogi");
+    expect(pageTitle([], [], "ja")).toBe("9マス将棋");
+    expect(pageTitle(["S*22", "K-12", "K-32"], ["☗2二銀", "☖1二玉", "☗3二玉"], "en")).toBe(
       "S*22 K-12 K-32 - 3x3 Shogi",
     );
-    expect(pageTitle(["S*22", "K-12", "K-32"], "ja")).toBe(
-      "S*22 K-12 K-32 - 9マス将棋",
+    expect(pageTitle(["S*22", "K-12", "K-32"], ["☗2二銀", "☖1二玉", "☗3二玉"], "ja")).toBe(
+      "☗2二銀☖1二玉☗3二玉 - 9マス将棋",
     );
   });
 });

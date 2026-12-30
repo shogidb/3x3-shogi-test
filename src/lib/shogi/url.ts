@@ -3,13 +3,15 @@
  *
  * Canonical forms (top page `/` is left untouched, never redirected):
  * - `?sfen=<canonical sfen>`: a starting position, with no trailing ply.
- * - `?kifu=<canonical kifu>`: moves from the default initial position in
- *   compact natural notation, e.g. `?kifu=S%2A22+K12+K32`.
- * - `?kifu=<canonical kifu>&sfen=<canonical sfen>`: moves from a custom
- *   starting position. `kifu` always precedes `sfen`, and an explicit
- *   `lang=ja` or `lang=en` comes last; any other `lang` value
- *   canonicalises to `en`. Without any parameter the top page `/` stays
- *   untouched.
+ * - `?kifu=<canonical kifu>&sfen=<canonical sfen>&lang=<lang>`: moves
+ *   played from the starting position, in compact natural notation, e.g.
+ *   `?kifu=S%2A22+K12+K32&sfen=2k%2F3%2FK2+b+SPsp&lang=en`. Whenever
+ *   `kifu` is non-empty, both `sfen` (even for the default initial
+ *   position) and `lang` (default `en`) are mandatory, in that order.
+ * - Outside the top page, `lang` is mandatory too: a bare `sfen`
+ *   permalink canonicalises to `sfen=<canonical sfen>&lang=<lang>`.
+ * - The top page `/` has no query and no redirect; an explicit `?lang=ja`
+ *   or `?lang=en` there is kept as-is without redirecting.
  *
  * Non-canonical spellings (trailing ply, `kif`/`moves` aliases, USI
  * coordinates, rank letters, hyphens/`=`, `%20` separators, bad `lang`
@@ -35,10 +37,19 @@ export interface QueryState {
   includeLang: boolean;
 }
 
-/** Document title in the shogigod format: `<kifu> - <game name>`. */
-export function pageTitle(kifu: readonly string[], lang: Lang): string {
+/**
+ * Document title in the shogigod format: `<kifu> - <game name>`.
+ * Japanese uses the Japanese kifu concatenation (`☗7六歩☖3四歩`);
+ * English uses the canonical compact kifu tokens (`S*22 K-12`).
+ */
+export function pageTitle(
+  kifu: readonly string[],
+  japaneseKifu: readonly string[],
+  lang: Lang,
+): string {
   const name = lang === "ja" ? "9マス将棋" : "3x3 Shogi";
-  return kifu.length > 0 ? `${kifu.join(" ")} - ${name}` : name;
+  const text = lang === "ja" ? japaneseKifu.join("") : kifu.join(" ");
+  return text ? `${text} - ${name}` : name;
 }
 
 function splitTokens(raw: string | null): string[] {
@@ -54,11 +65,14 @@ export function stateToQuery(
   includeLang = false,
 ): string {
   const parts: string[] = [];
-  if (kifu.length > 0) {
+  const hasKifu = kifu.length > 0;
+  if (hasKifu) {
     parts.push(`kifu=${encodeQueryValue(kifu.map(urlKifuToken).join(" "))}`);
   }
-  if (includeSfen) parts.push(`sfen=${encodeQueryValue(baseSfen)}`);
-  if (includeLang) parts.push(`lang=${lang}`);
+  // Any position or kifu permalink pins its starting position and
+  // language (default en), even when both are the defaults.
+  if (includeSfen || hasKifu) parts.push(`sfen=${encodeQueryValue(baseSfen)}`);
+  if (includeSfen || hasKifu || includeLang) parts.push(`lang=${lang}`);
   return parts.join("&");
 }
 

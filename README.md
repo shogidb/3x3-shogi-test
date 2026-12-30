@@ -51,17 +51,23 @@ The app is a board GUI, not a solver. It never suggests moves.
   none. Kings are limited to one per side and can only be placed on the
   board; each side needs exactly one king.
 - The URL query stores a canonical `sfen` (starting position, no trailing
-  ply) and/or a canonical `kifu` (compact natural notation, e.g.
-  `?kifu=S%2A22+K12+K32`), so copying the URL shares the whole game and
-  reloading replays the moves to restore Undo and repetition history.
-  `/` with no query is the default initial position and is never
-  redirected; every other accepted spelling (ply-bearing SFEN, legacy
-  `kif`/`moves`, USI coordinates, rank letters, `%20` separators, bad
-  `lang` values) is replaced with the canonical query. An explicit
-  `lang=ja` or `lang=en` is appended last and reflected in the document
-  title (`<kifu> - 9マス将棋` / `<kifu> - 3x3 Shogi`); the menu holds a
-  language switcher. A SFEN string can also be pasted directly into the
-  menu's SFEN input.
+  ply) and/or a canonical `kifu` (compact natural notation), so copying
+  the URL shares the whole game and reloading replays the moves to
+  restore Undo and repetition history. Once any move is played, the
+  canonical query is `kifu=...&sfen=...&lang=...` — `kifu` always comes
+  first, and both `sfen` (even for the default initial position) and
+  `lang` (default `en`) are always present. An `sfen`-only permalink
+  likewise carries `lang` (`sfen=...&lang=en`). Non-canonical spellings
+  (ply-bearing SFEN, legacy `kif`/`moves`, USI coordinates, rank letters,
+  `%20` separators, bad `lang` values, wrong parameter order) redirect
+  there. On the top page `/` there is no query and no redirect; an
+  explicit `?lang=ja` or `?lang=en` there is kept as-is without
+  redirecting. `lang` is reflected in the document title: compact
+  English kifu with `3x3 Shogi` under `lang=en`, Japanese kifu
+  (`☗2二銀☖1二玉☗3二玉 - 9マス将棋`) under `lang=ja`; the URL `kifu`
+  parameter stays in English compact notation. The menu holds a
+  language switcher. A SFEN string can also be pasted directly into the menu's
+  SFEN input.
 
 Note: repetition counting starts from the position a URL or SFEN was
 loaded with.
@@ -77,7 +83,7 @@ pnpm build    # static export into out/
 
 ## Testing
 
-The engine is covered by 79 tests:
+The engine is covered by 83 tests:
 
 - Movement fixtures for every piece type (base and promoted) from all
   nine squares, for both colors, with blocking and capture cases.

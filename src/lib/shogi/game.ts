@@ -14,6 +14,7 @@ import {
   undoMove,
 } from "./position";
 import { generateMoves, isCheckmate, isStalemate } from "./moves";
+import { japaneseNotation } from "./japanese";
 import { canonicalKifuToken } from "./notation";
 
 export type Outcome =
@@ -37,6 +38,8 @@ interface HistoryEntry {
   mover: Color;
   /** Canonical compact kifu token, computed before the move was applied. */
   canonical: string;
+  /** Japanese kifu token for the document title under lang=ja. */
+  japanese: string;
 }
 
 /** How many occurrences of one position trigger sennichite. */
@@ -71,14 +74,18 @@ export class Game {
     }
     this.redoStack = [];
     const mover = this.position.turn;
-    const canonical = canonicalKifuToken(this.position, move, generateMoves(this.position));
+    const legal = generateMoves(this.position);
+    const canonical = canonicalKifuToken(this.position, move, legal);
+    const previousTo =
+      this.history.length > 0 ? this.history[this.history.length - 1]!.undo.move.to : null;
+    const japanese = japaneseNotation(this.position, move, legal, mover, previousTo);
     const undo = applyMove(this.position, move);
     const givesCheck = isInCheck(this.position, this.position.turn);
     const key = repetitionKey(this.position);
 
     const keys = this.keys();
     const occurrences = keys.filter((k) => k === key).length;
-    this.history.push({ undo, key, givesCheck, mover, canonical });
+    this.history.push({ undo, key, givesCheck, mover, canonical, japanese });
 
     if (isCheckmate(this.position)) {
       this.outcome = { result: "checkmate", winner: mover };
@@ -147,9 +154,14 @@ export class Game {
     return 1 + this.history.length;
   }
 
-  /** Canonical compact kifu tokens for display and the URL `kifu` parameter. */
+  /** Canonical compact kifu tokens for the URL `kifu` parameter. */
   moveRecords(): string[] {
     return this.history.map((entry) => entry.canonical);
+  }
+
+  /** Japanese kifu tokens for the document title under lang=ja. */
+  japaneseRecords(): string[] {
+    return this.history.map((entry) => entry.japanese);
   }
 }
 
